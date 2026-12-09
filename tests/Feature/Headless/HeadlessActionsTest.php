@@ -84,7 +84,7 @@ it('applies setAttribute rule and confirm/can into the descriptor', function () 
 
     expect($row5['remove']->attributes['wire:confirm'])->toBe('Are you sure?')
         ->and($row5['remove']->attributes)->toMatchArray(['class' => 'text-red-500'])
-        ->and($row9['secret']->visible)->toBeFalse()
+        ->and($row9)->not->toHaveKey('secret')
         ->and($row5['secret']->visible)->toBeTrue();
 });
 
