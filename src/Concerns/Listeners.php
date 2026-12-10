@@ -112,6 +112,21 @@ trait Listeners
     }
 
     /**
+     * Saves one inline edit from an editable()/editableAs*() column.
+     *
+     * @return array{ok: bool, error?: string}
+     */
+    public function inlineEdit(mixed $field = null, mixed $id = null, mixed $value = null): array
+    {
+        $result = $this->delegateToPlugin('inlineEdit', [$field, $id, $value]);
+        $error = is_array($result) ? ($result['error'] ?? null) : null;
+
+        return is_string($error)
+            ? ['ok' => false, 'error' => $error]
+            : ['ok' => is_array($result) && ($result['ok'] ?? false) === true];
+    }
+
+    /**
      * @throws Exception
      */
     #[On('pg:toggleColumn-{tableName}')]

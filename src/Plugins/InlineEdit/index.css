@@ -1,0 +1,52 @@
+.pg-inline-toggle {
+    appearance: none;
+    position: relative;
+    width: 2rem;
+    height: 1rem;
+    border-radius: 9999px;
+    cursor: pointer;
+    background: var(--pg-inline-toggle-off, #d4d4d8);
+    transition: background-color .2s ease;
+}
+
+.pg-inline-toggle::after {
+    content: "";
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: calc(1rem - 4px);
+    height: calc(1rem - 4px);
+    border-radius: 9999px;
+    background: #fff;
+    transition: transform .2s ease;
+}
+
+.pg-inline-toggle:checked {
+    background: var(--pg-inline-toggle-on, var(--color-accent, #16a34a));
+}
+
+.pg-inline-toggle:checked::after {
+    transform: translateX(1rem);
+}
+
+.pg-inline-toggle:focus-visible {
+    outline: 2px solid var(--color-accent, #16a34a);
+    outline-offset: 2px;
+}
+
+.pg-inline-calendar .flatpickr-calendar.inline {
+    box-shadow: none;
+    border: 0;
+    top: 0;
+}
+
+.pg-inline-calendar .flatpickr-day.selected,
+.pg-inline-calendar .flatpickr-day.selected:hover {
+    background: var(--color-accent, #16a34a);
+    border-color: var(--color-accent, #16a34a);
+    color: var(--color-accent-foreground, #fff);
+}
+
+.pg-inline-calendar .flatpickr-day.today:not(.selected) {
+    border-color: var(--color-accent, #16a34a);
+}

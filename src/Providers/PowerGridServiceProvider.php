@@ -25,6 +25,7 @@ class PowerGridServiceProvider extends ServiceProvider
 
     private const array SERVER_ONLY_METHODS = [
         'onPluginUpdated',
+        'afterEdit',
         'onUpdatedEditable',
         'onUpdatedToggleable',
         'afterFilterChanged',

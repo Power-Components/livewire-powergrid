@@ -87,6 +87,27 @@ abstract class PluginBase
 
     protected function scopedRow(string $id): ?object
     {
+        $row = $this->scopedRecord($id);
+
+        if ($row === false) {
+            return (object) [];
+        }
+
+        if ($row === null) {
+            return null;
+        }
+
+        return (object) ['__turbine_rules' => $this->component->prepareActionRulesForRows($row)];
+    }
+
+    /**
+     * The record behind $id, reached through the component's own datasource and transformQuery() scope.
+     * Null when it is out of scope, false when the datasource cannot be looked up by key.
+     *
+     * @return array<mixed>|object|false|null
+     */
+    protected function scopedRecord(string $id): array|object|false|null
+    {
         if ($id === '' || str_contains($id, '.') || str_contains($id, '*')) {
             return null;
         }
@@ -105,14 +126,10 @@ abstract class PluginBase
             $query = app(Pipeline::class)->send($query)->through([new SoftDeletes($this->component)])->thenReturn();
             $row = $query->where($this->component->primaryKey, $id)->first();
         } else {
-            return (object) [];
+            return false;
         }
 
-        if (! is_object($row) && ! is_array($row)) {
-            return null;
-        }
-
-        return (object) ['__turbine_rules' => $this->component->prepareActionRulesForRows($row)];
+        return is_object($row) || is_array($row) ? $row : null;
     }
 
     /** @return Column|array<mixed, mixed>|stdClass|null */
