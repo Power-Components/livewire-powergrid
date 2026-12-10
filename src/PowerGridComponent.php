@@ -7,7 +7,7 @@ use Illuminate\Contracts\View\{Factory, View};
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\MorphToMany;
 use Illuminate\Foundation\Application;
-use Illuminate\Pagination\AbstractPaginator;
+use Illuminate\Pagination\{AbstractCursorPaginator, AbstractPaginator};
 use Illuminate\Support\{Arr, Collection, Collection as BaseCollection};
 use Illuminate\Support\Facades\Cache;
 use Illuminate\View\ComponentAttributeBag;
@@ -567,10 +567,10 @@ class PowerGridComponent extends Component implements Context
         return $this->applyAfterQuery($results['results']);
     }
 
-    /** @return AbstractPaginator<int, mixed>|MorphToMany<Model, Model>|BaseCollection<int, mixed>
+    /** @return AbstractPaginator<int, mixed>|AbstractCursorPaginator<int, mixed>|MorphToMany<Model, Model>|BaseCollection<int, mixed>
      * @throws \Throwable
      */
-    private function getRecordsDataSource(): AbstractPaginator|MorphToMany|BaseCollection
+    private function getRecordsDataSource(): AbstractPaginator|AbstractCursorPaginator|MorphToMany|BaseCollection
     {
         $processResult = $this->withPowerGridMaxPerPage(fn () => ProcessDataSource::make($this)->get());
 
@@ -600,10 +600,10 @@ class PowerGridComponent extends Component implements Context
         }
     }
 
-    /** @return AbstractPaginator<int, mixed>|MorphToMany<Model, Model>|BaseCollection<int, mixed> */
-    private function applyAfterQuery(mixed $results): AbstractPaginator|MorphToMany|BaseCollection
+    /** @return AbstractPaginator<int, mixed>|AbstractCursorPaginator<int, mixed>|MorphToMany<Model, Model>|BaseCollection<int, mixed> */
+    private function applyAfterQuery(mixed $results): AbstractPaginator|AbstractCursorPaginator|MorphToMany|BaseCollection
     {
-        if ($results instanceof AbstractPaginator) {
+        if ($results instanceof AbstractPaginator || $results instanceof AbstractCursorPaginator) {
             $results->setCollection($this->transformRows($results->getCollection()));
 
             return $results;
