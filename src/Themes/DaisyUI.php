@@ -104,7 +104,7 @@ class DaisyUI extends Theme
             ->layout(fn (Components\Layout $layout) => $layout
                 ->container('overflow-x-auto')
                 ->table('table table-zebra')
-                ->thead('')
+                ->thead('bg-base-100')
                 ->tr('hover:bg-base-300')
                 ->theadTr('hover:bg-transparent')
                 ->emptyState('px-6 py-12 text-center text-sm text-base-content/60')
@@ -115,6 +115,7 @@ class DaisyUI extends Theme
                 ->tbody('')
                 ->td('')
                 ->tdActions('text-end')
+                ->sticky('[--pg-sticky-bg:var(--color-base-100)] [&_tbody_tr:nth-child(even)]:[--pg-sticky-bg:var(--color-base-200)] [&_tbody_tr:hover]:[--pg-sticky-bg:var(--color-base-300)]')
             )
             ->body(fn (Components\Body $body) => $body
                 ->tr(fn (Components\Tr $tr) => $tr

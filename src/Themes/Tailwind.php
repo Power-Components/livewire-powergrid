@@ -110,6 +110,7 @@ class Tailwind extends Theme
                 ->tbody('text-zinc-800')
                 ->td('px-3 py-2 whitespace-nowrap dark:text-zinc-200')
                 ->tdActions('px-3 py-2 whitespace-nowrap dark:text-zinc-200 text-end')
+                ->sticky('[--pg-sticky-bg:var(--color-white)] [&_tbody_tr:hover]:[--pg-sticky-bg:var(--color-zinc-50)] dark:[--pg-sticky-bg:var(--color-zinc-800)] dark:[&_tbody_tr:hover]:[--pg-sticky-bg:var(--color-zinc-700)]')
             )
             ->body(fn (Components\Body $body) => $body
                 ->tr(fn (Components\Tr $tr) => $tr

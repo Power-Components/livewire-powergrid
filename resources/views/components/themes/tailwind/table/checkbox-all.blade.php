@@ -18,6 +18,8 @@
 @endphp
 <th
     @if ($isCheckboxFixedOnResponsive) fixed @endif
+    {!! $__partial->stickyAttributes($__partial::STICKY_CHECKBOX, $__partial->stickyCheckboxSide(), header: true) !!}
+    @if ($__partial->stickyCheckboxSide()) style="{{ $__partial->stickyStyle($__partial::STICKY_CHECKBOX) }}" @endif
     scope="col"
     @class([theme('table.layout.th'), theme('table.checkbox.th')])
     wire:key="checkbox-all-{{ $tableName }}"

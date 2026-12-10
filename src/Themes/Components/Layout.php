@@ -6,6 +6,14 @@ class Layout
 {
     use HasProperties;
 
+    /** Background of sticky body rows that have none of their own, as `--pg-sticky-bg` on the table; header cells take the thead background. */
+    public function sticky(string $sticky): self
+    {
+        $this->properties['sticky'] = $sticky;
+
+        return $this;
+    }
+
     public function wrapper(string $wrapper): self
     {
         $this->properties['wrapper'] = $wrapper;

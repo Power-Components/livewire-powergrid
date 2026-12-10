@@ -79,3 +79,31 @@ input.flatpickr-input {
 [data-theme="dark"] .pg-container .ts-dropdown .active {
     background-color: var(--color-base-300, #3f3f46);
 }
+
+/* Column::sticky(): offsets come from pgSticky. Backgrounds use :where() so any background class
+   on the cell wins; header cells take the thead's own background, body cells the theme's token. */
+.pg-table [data-pg-sticky] {
+    position: sticky;
+    z-index: 1;
+}
+
+.pg-table thead [data-pg-sticky] {
+    z-index: 2;
+}
+
+:where(.pg-table thead [data-pg-sticky]) {
+    background-color: var(--pg-sticky-head-bg, inherit);
+}
+
+/* Body cells take their row's background (hover and stripes included); rows without one get the token. */
+:where(.pg-table tbody tr:has([data-pg-sticky])) {
+    background-color: var(--pg-sticky-bg);
+}
+
+:where(.pg-table tbody [data-pg-sticky]) {
+    background-color: inherit;
+}
+
+.pg-table [data-pg-sticky="right"] {
+    right: 0;
+}

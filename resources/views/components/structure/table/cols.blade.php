@@ -34,12 +34,16 @@
         : null;
 
     $alignClasses = ColumnViewModel::alignmentClasses(data_get($column, 'align'));
+
+    $stickyKey = $__partial->stickyKey($column);
+    $stickyStyle = $__partial->stickyStyle($stickyKey);
 @endphp
 <th wire:key="cols-{{ $field }}-{{ $tableName }}"
     x-data
     data-column="{{ data_get($column, 'isAction') ? 'actions' : $field }}"
     @if ($sortOrder) sort_order="{{ $sortOrder }}" @endif
     @if ($isFixedOnResponsive) fixed @endif
+    {!! $__partial->stickyAttributes($stickyKey, $__partial->stickySide($column), header: true) !!}
     @if (data_get($column, 'enableSort')) x-multisort-shift-click="{{ $__partial->getId() }}"
     wire:click="sortBy({!! js_literal($sortKey) !!})" @endif
     @class([
@@ -51,6 +55,7 @@
         'cursor:pointer' => data_get($column, 'enableSort'),
         data_get($column, 'headerStyle') => filled(data_get($column, 'headerStyle')),
         'width: max-content !important',
+        $stickyStyle => $stickyStyle !== '',
     ])
 >
     <div @class([theme('cols.div'), $alignClasses])>

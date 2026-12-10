@@ -265,7 +265,7 @@ it('daisyui ships zero blades and inherits base views while keeping its own clas
         ->and($daisyui->get('table.layout.table'))->toBe('table table-zebra')
         ->and($daisyui->get('table.layout.container'))->toBe('overflow-x-auto')
         ->and($daisyui->get('table.layout.th'))->toBe('')
-        ->and($daisyui->get('table.layout.thead'))->toBe('')
+        ->and($daisyui->get('table.layout.thead'))->toBe('bg-base-100')
         ->and($daisyui->get('table.checkbox.input'))->toBe('checkbox');
 
     expect(is_dir(__DIR__.'/../../../resources/views/components/themes/daisyui'))->toBeFalse();

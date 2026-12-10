@@ -50,7 +50,8 @@
                 <div>
                     <table
                         id="table_base_{{ $tableName }}"
-                        class="pg-table {{ theme('table.layout.table') }}"
+                        class="pg-table {{ theme('table.layout.table') }} {{ theme('table.layout.sticky') }}"
+                        @if ($this->stickySlots() !== []) x-data="pgSticky" @endif
                     >
                         @include(theme_view('table.thead'), [
                             'loading' => false,
