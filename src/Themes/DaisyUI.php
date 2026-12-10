@@ -48,6 +48,13 @@ class DaisyUI extends Theme
                 ->iconClose('text-base-content opacity-50')
                 ->icon('livewire-powergrid::icons.search')
                 ->iconClear('livewire-powergrid::icons.x')
+                ->helpWrapper('relative ml-2 shrink-0')
+                ->helpButton('btn btn-sm btn-ghost btn-square')
+                ->helpPanel('absolute right-0 top-full z-50 mt-2 w-80 rounded-box border border-base-300 bg-base-100 p-3 text-left shadow-lg')
+                ->helpHint('mb-2 text-xs opacity-70')
+                ->helpItem('flex flex-wrap items-center gap-1.5 border-t border-base-200 py-1.5 first:border-t-0')
+                ->helpKey('mr-1 text-sm font-medium')
+                ->helpExample('badge badge-ghost cursor-pointer font-mono text-xs')
             )
             ->toggleColumns(fn (Components\HeaderButton $button) => $button
                 ->button('btn btn-ghost btn-sm border-base-300')

@@ -49,6 +49,13 @@ class Tailwind extends Theme
                 ->iconSearch('text-zinc-300 mr-2 w-5 h-5 dark:text-zinc-200')
                 ->icon('livewire-powergrid::icons.search')
                 ->iconClear('livewire-powergrid::icons.x')
+                ->helpWrapper('relative ml-2 shrink-0')
+                ->helpButton('flex h-8 w-8 items-center justify-center rounded-md text-sm font-semibold text-zinc-500 ring-1 ring-zinc-300 transition hover:bg-zinc-100 focus:outline-none focus:ring-2 focus:ring-accent dark:text-zinc-300 dark:ring-zinc-600 dark:hover:bg-zinc-700')
+                ->helpPanel('absolute right-0 top-full z-50 mt-2 w-80 rounded-xl border border-zinc-200 bg-white p-3 text-left shadow-lg dark:border-zinc-700 dark:bg-zinc-800')
+                ->helpHint('mb-2 text-xs text-zinc-500 dark:text-zinc-400')
+                ->helpItem('flex flex-wrap items-center gap-1.5 border-t border-zinc-100 py-1.5 first:border-t-0 dark:border-zinc-700')
+                ->helpKey('mr-1 text-sm font-medium text-zinc-700 dark:text-zinc-200')
+                ->helpExample('cursor-pointer rounded bg-zinc-100 px-1.5 py-0.5 font-mono text-xs text-zinc-700 hover:bg-zinc-200 dark:bg-zinc-700 dark:text-zinc-200 dark:hover:bg-zinc-600')
             )
             ->toggleColumns(fn (Components\HeaderButton $button) => $button
                 ->button($this->headerButtonClass())

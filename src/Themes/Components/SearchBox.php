@@ -78,4 +78,54 @@ class SearchBox
 
         return $this;
     }
+
+    // Power search help panel (keys declared with Filter::searchKey()).
+    public function helpWrapper(string $helpWrapper): self
+    {
+        $this->properties['helpWrapper'] = $helpWrapper;
+
+        return $this;
+    }
+
+    public function helpButton(string $helpButton): self
+    {
+        $this->properties['helpButton'] = $helpButton;
+
+        return $this;
+    }
+
+    public function helpPanel(string $helpPanel): self
+    {
+        $this->properties['helpPanel'] = $helpPanel;
+
+        return $this;
+    }
+
+    public function helpHint(string $helpHint): self
+    {
+        $this->properties['helpHint'] = $helpHint;
+
+        return $this;
+    }
+
+    public function helpItem(string $helpItem): self
+    {
+        $this->properties['helpItem'] = $helpItem;
+
+        return $this;
+    }
+
+    public function helpKey(string $helpKey): self
+    {
+        $this->properties['helpKey'] = $helpKey;
+
+        return $this;
+    }
+
+    public function helpExample(string $helpExample): self
+    {
+        $this->properties['helpExample'] = $helpExample;
+
+        return $this;
+    }
 }
