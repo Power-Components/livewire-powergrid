@@ -4,11 +4,22 @@ namespace PowerComponents\LivewirePowerGrid\Concerns;
 
 use Illuminate\Support\Facades\Lang;
 use PowerComponents\LivewirePowerGrid\Support\{HeaderElements, IconRenderer};
+use PowerComponents\Turbine\Support\PowerSearch;
 
 trait HasHeaderElements
 {
     /** @var array<string, array<string, mixed>> */
     private array $headerElementCache = [];
+
+    /**
+     * Filters typed into the search field, for the search help panel.
+     *
+     * @return list<array{key: string, type: string, examples: list<string>}>
+     */
+    public function searchKeys(): array
+    {
+        return PowerSearch::keys($this->declaredFilters());
+    }
 
     /**
      * @return array{key: string, token: string, icon: string, iconAttributes: array<string, mixed>, iconHtml: string, title: string, showLabel: bool, isComponentPath: bool, view: string}

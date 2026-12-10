@@ -77,4 +77,8 @@ return [
             'message' => "Tem a certeza que pretende executar esta ação? \n\n Escreva :confirmValue para confirmar.",
         ],
     ],
+    'power_search' => [
+        'help' => 'Filtros na pesquisa',
+        'hint' => 'Escreva chave:valor na pesquisa. Compare com > >= < <=, use a..b para um intervalo, a,b para qualquer um e -chave:valor para excluir. Clique num exemplo para o adicionar.',
+    ],
 ];
