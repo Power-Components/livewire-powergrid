@@ -15,12 +15,12 @@ use Livewire\Attributes\Computed;
 use Livewire\{Component, WithPagination};
 use PowerComponents\LivewirePowerGrid\Exceptions\TableNameCannotCalledDefault;
 use PowerComponents\LivewirePowerGrid\Plugins\PluginBase;
-use PowerComponents\LivewirePowerGrid\Support\{CellRenderer, ColumnViewModel, ThemeManager};
+use PowerComponents\LivewirePowerGrid\Support\{CellRenderer, ColumnViewModel, RowRenderer, ThemeManager};
 use PowerComponents\LivewirePowerGrid\Themes\Theme;
 use PowerComponents\Turbine\Column;
 use PowerComponents\Turbine\Components\Rules\RuleManager;
 use PowerComponents\Turbine\Contracts\Context;
-use PowerComponents\Turbine\DataSource\ProcessDataSource;
+use PowerComponents\Turbine\DataSource\{DataTransformer, ProcessDataSource};
 use PowerComponents\Turbine\Support\State\State;
 use Psr\SimpleCache\InvalidArgumentException;
 
@@ -390,6 +390,44 @@ class PowerGridComponent extends Component implements Context
         $partials
             ->partial("pg-tbody-{$this->tableName}", theme_view('table.tbody'))
             ->partial("pg-pagination-{$this->tableName}", theme_view('footer'));
+    }
+
+    /**
+     * Re-render cells of one row as partials, one per `<td>` (the client marks those cells with the same names).
+     * Falls back to the whole tbody when the row is shown elsewhere too: summaries or a custom row view.
+     *
+     * @param  list<string>|null  $fields  the columns' data fields; null renders every cell of the row
+     */
+    public function renderCellPartial(mixed $record, ?array $fields): void
+    {
+        if (! function_exists('partials')) {
+            return;
+        }
+
+        $row = null;
+
+        if (! $this->headerTotalColumn && ! $this->footerTotalColumn && RowRenderer::canRenderDirect() && $record !== null && $record !== false) {
+            $row = $this->transformRows((new DataTransformer($this))->transform(collect([$record]))->collection)->first();
+        }
+
+        $rowId = data_get($row, $this->realPrimaryKey);
+        $cells = is_object($row) && (is_int($rowId) || is_string($rowId))
+            ? (new CellRenderer($this))->renderColumns($fields, $row, $rowId)
+            : [];
+
+        if ($cells === []) {
+            $this->renderGridPartials();
+
+            return;
+        }
+
+        $partials = [];
+
+        foreach ($cells as $column => $html) {
+            $partials["pg-cell-{$this->tableName}-{$rowId}-{$column}"] = $html;
+        }
+
+        partials($this)->renderPartial($this, fn () => $partials);
     }
 
     /** Call from an action that changed no data: the response renders nothing, so the datasource is not queried. */

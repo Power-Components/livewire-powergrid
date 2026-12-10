@@ -7,6 +7,7 @@ use PowerComponents\LivewirePowerGrid\Plugins\Editable\EditablePlugin;
 use PowerComponents\LivewirePowerGrid\Plugins\Export\ExportPlugin;
 use PowerComponents\LivewirePowerGrid\Plugins\FilterBuilder\FilterBuilderPlugin;
 use PowerComponents\LivewirePowerGrid\Plugins\Flatpickr\FlatpickrPlugin;
+use PowerComponents\LivewirePowerGrid\Plugins\InlineEdit\InlineEditPlugin;
 use PowerComponents\LivewirePowerGrid\Plugins\MultiSelect\MultiSelectPlugin;
 use PowerComponents\LivewirePowerGrid\Plugins\PluginBase;
 use PowerComponents\LivewirePowerGrid\Plugins\Tabs\TabsPlugin;
@@ -28,6 +29,7 @@ class PowerGridManager
         ExportPlugin::class,
         FilterBuilderPlugin::class,
         FlatpickrPlugin::class,
+        InlineEditPlugin::class,
         MultiSelectPlugin::class,
         TabsPlugin::class,
         ToggleablePlugin::class,

@@ -16,6 +16,9 @@ trait Hooks
      */
     public function onPluginUpdated(string $plugin, string $event, array $params): void {}
 
+    /** Runs after a successful inline edit (editable()/editableAs*()), once the column's own afterEdit callback ran. */
+    public function afterEdit(mixed $record, string $field, mixed $value): void {}
+
     /**
      * @deprecated Use onPluginUpdated('editable', 'updated', [...]) instead
      */
