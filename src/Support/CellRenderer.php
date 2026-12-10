@@ -12,29 +12,49 @@ final readonly class CellRenderer
 
     public function render(object $row, int $rowIndex, ?int $childIndex, string|int $rowId): string
     {
-        $actionsWrapperClass = theme('table.body.td.actions_wrapper');
-        $hasActionsFromView = method_exists($this->component, 'actionsFromView');
-
-        $childKey = (string) ($childIndex ?? 0);
-        $rowKey = e((string) $rowId);
-
         $html = '';
 
         foreach ($this->component->columnViewModels as $column) {
-            $html .= '<td class="'.$column->tdClass.'" style="'.$column->tdStyle.'"'
-                .' wire:key="row-'.$rowKey.'-'.e($column->dataField).'-'.e($childKey).'"'
-                .' data-column="'.e($column->isAction ? 'actions' : $column->dataField).'">'
-                .$this->renderCellBody(
-                    $column,
-                    $row,
-                    $rowIndex,
-                    trim($actionsWrapperClass.' '.$column->alignClasses),
-                    $hasActionsFromView,
-                )
-                .'</td>';
+            $html .= $this->renderCell($column, $row, $rowIndex, $childIndex, $rowId);
         }
 
         return $html;
+    }
+
+    /**
+     * The `<td>` of the given columns (every column when null), keyed by their `data-column`.
+     *
+     * @param  list<string>|null  $dataFields
+     * @return array<string, string>
+     */
+    public function renderColumns(?array $dataFields, object $row, string|int $rowId): array
+    {
+        $cells = [];
+
+        foreach ($this->component->columnViewModels as $column) {
+            $key = $column->isAction ? 'actions' : $column->dataField;
+
+            if ($dataFields === null || (! $column->isAction && in_array($column->dataField, $dataFields, true))) {
+                $cells[$key] = $this->renderCell($column, $row, 1, null, $rowId);
+            }
+        }
+
+        return $cells;
+    }
+
+    private function renderCell(ColumnViewModel $column, object $row, int $rowIndex, ?int $childIndex, string|int $rowId): string
+    {
+        return '<td class="'.$column->tdClass.'" style="'.$column->tdStyle.'"'
+            .' wire:key="row-'.e((string) $rowId).'-'.e($column->dataField).'-'.e((string) ($childIndex ?? 0)).'"'
+            .' data-column="'.e($column->isAction ? 'actions' : $column->dataField).'">'
+            .$this->renderCellBody(
+                $column,
+                $row,
+                $rowIndex,
+                trim(theme('table.body.td.actions_wrapper').' '.$column->alignClasses),
+                method_exists($this->component, 'actionsFromView'),
+            )
+            .'</td>';
     }
 
     private function renderCellBody(
