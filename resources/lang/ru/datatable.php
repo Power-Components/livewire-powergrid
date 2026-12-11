@@ -18,6 +18,7 @@ return [
         'selected' => 'Выбранные',
         'filtered' => 'Отфильтровано',
         'reorder_column' => 'Изменить порядок столбца',
+        'resize_column' => 'Изменить ширину столбца',
     ],
     'placeholders' => [
         'search' => 'Поиск...',

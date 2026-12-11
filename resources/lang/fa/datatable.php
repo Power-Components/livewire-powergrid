@@ -18,6 +18,7 @@ return [
         'selected' => 'انتخاب شد',
         'filtered' => 'پالوده',
         'reorder_column' => 'تغییر ترتیب ستون',
+        'resize_column' => 'تغییر عرض ستون',
     ],
     'placeholders' => [
         'search' => 'جستجو...',

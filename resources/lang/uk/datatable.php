@@ -18,6 +18,7 @@ return [
         'selected' => 'Вибрані',
         'filtered' => 'Відфільтровані',
         'reorder_column' => 'Змінити порядок стовпця',
+        'resize_column' => 'Змінити ширину стовпця',
     ],
     'placeholders' => [
         'search' => 'Пошук...',

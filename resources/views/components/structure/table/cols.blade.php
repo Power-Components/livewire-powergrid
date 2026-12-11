@@ -37,6 +37,7 @@
 
     $stickyKey = $__partial->stickyKey($column);
     $stickyStyle = $__partial->stickyStyle($stickyKey);
+    $resizable = $__partial->canResizeColumn($column);
 @endphp
 <th wire:key="cols-{{ $field }}-{{ $tableName }}"
     x-data
@@ -56,6 +57,7 @@
         data_get($column, 'headerStyle') => filled(data_get($column, 'headerStyle')),
         'width: max-content !important',
         $stickyStyle => $stickyStyle !== '',
+        'position:relative' => $resizable && $__partial->stickySide($column) === null,
     ])
 >
     <div @class([theme('cols.div'), $alignClasses])>
@@ -72,5 +74,9 @@
             @endif
         @endif
     </div>
+
+    @if ($resizable)
+        @include(theme_view('table.resize-handle'), ['column' => $column, '__partial' => $__partial])
+    @endif
 </th>
 @endforeach

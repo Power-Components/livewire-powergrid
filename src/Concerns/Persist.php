@@ -72,10 +72,18 @@ trait Persist
             persistFilterBuilder: $persistFilterBuilder
         );
 
-        // Stored only when the user reordered, so a later change to the declared order still applies.
-        if ((in_array('columns', $this->persist) || $tableItem === 'columns') && $this->columnOrder($this->columns) !== $this->columnOrder($this->declaredColumns())) {
+        if (in_array('columns', $this->persist) || $tableItem === 'columns') {
             $state = (array) json_decode($jsonState, true);
-            $state['columnOrder'] = $this->columnOrder($this->columns);
+
+            // Stored only when the user reordered, so a later change to the declared order still applies.
+            if ($this->columnOrder($this->columns) !== $this->columnOrder($this->declaredColumns())) {
+                $state['columnOrder'] = $this->columnOrder($this->columns);
+            }
+
+            if ($this->columnWidths !== []) {
+                $state['columnWidths'] = $this->columnWidths;
+            }
+
             $jsonState = strval(json_encode($state));
         }
 
@@ -119,6 +127,10 @@ trait Persist
 
             if (isset($state['columnOrder']) && is_array($state['columnOrder'])) {
                 $this->reorderColumns($state['columnOrder']);
+            }
+
+            if (isset($state['columnWidths']) && is_array($state['columnWidths'])) {
+                $this->restoreColumnWidths($state['columnWidths']);
             }
         }
 

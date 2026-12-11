@@ -89,6 +89,15 @@ class Flux extends Theme
     }
 
     /** @return array<string, mixed> */
+    public function cols(): array
+    {
+        return $this->section('cols', fn (Components\Cols $cols) => $cols
+            ->resizeHandle('absolute inset-y-0 end-0 z-10 w-2 cursor-col-resize touch-none select-none outline-none focus-visible:bg-accent/40')
+            ->resizeLine('pointer-events-none absolute inset-y-0 z-20 w-0.5 -translate-x-1/2 bg-accent')
+        );
+    }
+
+    /** @return array<string, mixed> */
     public function table(): array
     {
         $table = $this->section('table', fn (Components\Table $table) => $table

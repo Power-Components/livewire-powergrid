@@ -18,6 +18,7 @@ return [
         'selected' => 'محدد',
         'filtered' => 'مصفى',
         'reorder_column' => 'إعادة ترتيب العمود',
+        'resize_column' => 'تغيير حجم العمود',
     ],
     'placeholders' => [
         'search' => 'البحث...',

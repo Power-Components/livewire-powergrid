@@ -18,6 +18,7 @@ return [
         'selected' => 'Pilihan',
         'filtered' => 'Hasil yang ditapis',
         'reorder_column' => 'Susun semula lajur',
+        'resize_column' => 'Ubah saiz lajur',
     ],
     'placeholders' => [
         'search' => 'Cari...',

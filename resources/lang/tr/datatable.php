@@ -18,6 +18,7 @@ return [
         'selected' => 'Seçili',
         'filtered' => 'Filtrelenmiş',
         'reorder_column' => 'Sütunu yeniden sırala',
+        'resize_column' => 'Sütunu yeniden boyutlandır',
     ],
     'placeholders' => [
         'search' => 'Arama yap...',

@@ -18,6 +18,7 @@ return [
         'selected' => 'নির্বাচিত',
         'filtered' => 'ফিল্টার করা',
         'reorder_column' => 'কলাম পুনর্বিন্যাস করুন',
+        'resize_column' => 'কলামের আকার পরিবর্তন করুন',
     ],
     'placeholders' => [
         'search' => 'অনুসন্ধান...',
