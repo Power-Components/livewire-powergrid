@@ -168,7 +168,6 @@ class DaisyUI extends Theme
                 'item_next' => 'btn btn-sm join-item flex',
                 'item_last' => 'btn btn-sm join-item',
                 'button_disabled' => 'btn btn-sm join-item',
-                'button_cursor' => 'btn btn-sm join-item',
                 'button' => 'select-none btn btn-sm join-item',
             ],
         ]);

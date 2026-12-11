@@ -43,6 +43,11 @@ trait Sorting
 
         $this->persistState('sorting');
 
+        // A cursor holds the values of the old sort columns, so it cannot carry over to a new sort.
+        if (data_get($this->setUp, 'footer.cursorPagination') === true) {
+            $this->resetPage(data_get($this->setUp, 'footer.pageName', 'page'));
+        }
+
         $this->afterSort();
     }
 

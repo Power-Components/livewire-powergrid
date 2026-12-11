@@ -1,3 +1,10 @@
+@php
+    // Cursor pagination has no counts and no page numbers: only previous/next.
+    $isCursor = method_exists($paginator, 'getCursorName');
+    // Back on the first rows through a "previous" cursor, Laravel's onFirstPage() is false: trust the cursors.
+    $hasPrevious = $isCursor ? $paginator->previousCursor() !== null : ! $paginator->onFirstPage();
+    $hasNext = $isCursor ? $paginator->nextCursor() !== null : $paginator->hasMorePages();
+@endphp
 <div
     class="{{ theme('pagination.wrapper', 'items-center justify-between sm:flex gap-2') }}"
     wire:loading.class="blur-[2px]"
@@ -5,7 +12,8 @@
 >
     @if($paginator->count() > 0)
         <div class="{{ theme('pagination.count_wrapper', 'items-center justify-between w-full sm:flex-1 sm:flex') }}">
-            @if ($recordCount === 'full')
+            @if ($isCursor)
+            @elseif ($recordCount === 'full')
                 <div @class(['mr-3' => $paginator->hasPages()])>
                     <div @class([
                         'mr-2' => $paginator->hasPages(),
@@ -46,7 +54,7 @@
                 </div>
             @endif
 
-            @if ($paginator->hasPages() && !in_array($recordCount, ['min', 'short']))
+            @if ($paginator->hasPages() && !in_array($recordCount, ['min', 'short']) && !$isCursor)
                 <nav
                     role="navigation"
                     aria-label="Pagination Navigation"
@@ -165,7 +173,7 @@
             @endif
 
             <div>
-                @if ($paginator->hasPages() && in_array($recordCount, ['min', 'short']))
+                @if ($paginator->hasPages() && (in_array($recordCount, ['min', 'short']) || $isCursor))
                     <nav
                         role="navigation"
                         aria-label="Pagination Navigation"
@@ -174,7 +182,7 @@
                         <div class="{{ theme('pagination.min_nav_wrapper', 'flex justify-center gap-2 md:flex-none md:justify-end sm:mt-0') }}">
                             <span>
                                 {{-- Previous Page Link Disabled --}}
-                                @if ($paginator->onFirstPage())
+                                @if (! $hasPrevious)
                                     <button
                                         disabled
                                         class="{{ theme('pagination.button_disabled', 'focus:ring-offset-white focus:shadow-outline group inline-flex items-center justify-center gap-x-2 border outline-none transition-all duration-200 ease-in-out hover:shadow-sm focus:border-transparent focus:ring-2 disabled:cursor-not-allowed disabled:opacity-80 text-md font-semibold px-4 py-2 text-zinc-500 bg-zinc-50 ring-0 ring-inset ring-zinc-300 hover:bg-zinc-100 dark:bg-zinc-800 dark:ring-zinc-600 dark:border-zinc-600 dark:hover:bg-zinc-900 dark:text-zinc-300 focus-visible:outline-offset-0 rounded-md') }}"
@@ -182,72 +190,34 @@
                                         @lang('Previous')
                                     </button>
                                 @else
-                                    @if (method_exists($paginator, 'getCursorName'))
-                                        <button
-                                            wire:click="setPage('{{ $paginator->previousCursor()->encode() }}','{{ $paginator->getCursorName() }}')"
-                                            wire:loading.attr="disabled"
-                                            class="{{ theme('pagination.button_cursor', 'select-none p-2 m-1 text-center text-white bg-zinc-600 border-zinc-400 rounded cursor-pointer border-1 hover:bg-zinc-600 hover:border-zinc-800 dark:text-zinc-300') }}"
-                                        >
-                                            <svg
-                                                fill="none"
-                                                viewBox="0 0 24 24"
-                                                stroke-width="1.5"
-                                                stroke="currentColor"
-                                                class="w-5 h-5"
-                                            >
-                                                <path
-                                                    stroke-linecap="round"
-                                                    stroke-linejoin="round"
-                                                    d="m18.75 4.5-7.5 7.5 7.5 7.5m-6-15L5.25 12l7.5 7.5"
-                                                />
-                                            </svg>
-
-                                        </button>
-                                    @else
-                                        <button
+                                    <button
+                                        @if ($isCursor)
+                                            wire:click="setPage('{{ $paginator->previousCursor()?->encode() }}','{{ $paginator->getCursorName() }}')"
+                                        @else
                                             wire:click="previousPage('{{ $paginator->getPageName() }}')"
+                                        @endif
                                             wire:loading.attr="disabled"
                                             class="{{ theme('pagination.button', 'select-none focus:ring-offset-white focus:shadow-outline group inline-flex items-center justify-center gap-x-2 border outline-none transition-all duration-200 ease-in-out hover:shadow-sm focus:border-transparent focus:ring-2 disabled:cursor-not-allowed disabled:opacity-80 text-md font-semibold px-4 py-2 text-zinc-500 bg-zinc-50 ring-0 ring-inset ring-zinc-300 hover:bg-zinc-100 dark:bg-zinc-800 dark:ring-zinc-600 dark:border-zinc-600 dark:hover:bg-zinc-900 dark:text-zinc-300 focus-visible:outline-offset-0 rounded-md') }}"
                                         >
                                             @lang('Previous')
                                         </button>
-                                    @endif
                                 @endif
                             </span>
 
                             <span>
                                 {{-- Next Page Link --}}
-                                @if ($paginator->hasMorePages())
-                                    @if (method_exists($paginator, 'getCursorName'))
-                                        <button
-                                            wire:click="setPage('{{ $paginator->nextCursor()->encode() }}','{{ $paginator->getCursorName() }}')"
-                                            wire:loading.attr="disabled"
-                                            class="{{ theme('pagination.button_cursor', 'select-none p-2 m-1 text-center text-white bg-zinc-600 border-zinc-400 rounded cursor-pointer border-1 hover:bg-zinc-600 hover:border-zinc-800 dark:text-zinc-300') }}"
-                                        >
-                                            <svg
-                                                fill="none"
-                                                viewBox="0 0 24 24"
-                                                stroke-width="1.5"
-                                                stroke="currentColor"
-                                                class="w-5 h-5"
-                                            >
-                                                <path
-                                                    stroke-linecap="round"
-                                                    stroke-linejoin="round"
-                                                    d="m18.75 4.5-7.5 7.5 7.5 7.5m-6-15L5.25 12l7.5 7.5"
-                                                />
-                                            </svg>
-
-                                        </button>
-                                    @else
-                                        <button
+                                @if ($hasNext)
+                                    <button
+                                        @if ($isCursor)
+                                            wire:click="setPage('{{ $paginator->nextCursor()?->encode() }}','{{ $paginator->getCursorName() }}')"
+                                        @else
                                             wire:click="nextPage('{{ $paginator->getPageName() }}')"
+                                        @endif
                                             wire:loading.attr="disabled"
                                             class="{{ theme('pagination.button', 'select-none focus:ring-offset-white focus:shadow-outline group inline-flex items-center justify-center gap-x-2 border outline-none transition-all duration-200 ease-in-out hover:shadow-sm focus:border-transparent focus:ring-2 disabled:cursor-not-allowed disabled:opacity-80 text-md font-semibold px-4 py-2 text-zinc-500 bg-zinc-50 ring-0 ring-inset ring-zinc-300 hover:bg-zinc-100 dark:bg-zinc-800 dark:ring-zinc-600 dark:border-zinc-600 dark:hover:bg-zinc-900 dark:text-zinc-300 focus-visible:outline-offset-0 rounded-md') }}"
                                         >
                                             @lang('Next')
                                         </button>
-                                    @endif
                                 @else
                                     <button
                                         disabled
