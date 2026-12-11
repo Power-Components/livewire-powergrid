@@ -23,6 +23,7 @@ return [
         'filtered' => 'Filtrované',
         'active_filters' => 'Aktivní filtry',
         'reorder_column' => 'Změnit pořadí sloupce',
+        'resize_column' => 'Změnit šířku sloupce',
     ],
     'placeholders' => [
         'search' => 'Hledat...',

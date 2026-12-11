@@ -18,6 +18,7 @@ return [
         'selected' => 'Sélectionné',
         'filtered' => 'Filtrée',
         'reorder_column' => 'Réorganiser la colonne',
+        'resize_column' => 'Redimensionner la colonne',
     ],
     'placeholders' => [
         'search' => 'Recherche...',

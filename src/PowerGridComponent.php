@@ -39,6 +39,7 @@ class PowerGridComponent extends Component implements Context
 {
     use Concerns\Base;
     use Concerns\Checkbox;
+    use Concerns\ColumnResize;
     use Concerns\Detail;
     use Concerns\Filter;
     use Concerns\FilterBuilder;

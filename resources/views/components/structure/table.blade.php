@@ -47,7 +47,11 @@
                 ])
                 @isset($this->setUp['responsive']) x-data="pgResponsive" @endisset
             >
-                <div>
+                <div @if ($this->hasResizableColumns()) x-data="pgColumnResize" data-pg-resize class="relative" @endif>
+                    @if ($this->hasResizableColumns())
+                        @include(theme_view('table.column-widths'), ['__partial' => $this])
+                    @endif
+
                     <table
                         id="table_base_{{ $tableName }}"
                         class="pg-table {{ theme('table.layout.table') }} {{ theme('table.layout.sticky') }}"

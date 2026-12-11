@@ -18,6 +18,7 @@ return [
         'selected' => 'Geselecteerd',
         'filtered' => 'Gefilterd',
         'reorder_column' => 'Kolom verplaatsen',
+        'resize_column' => 'Kolombreedte aanpassen',
     ],
     'placeholders' => [
         'search' => 'Zoek...',

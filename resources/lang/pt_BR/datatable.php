@@ -23,6 +23,7 @@ return [
         'filtered' => 'Filtrados',
         'active_filters' => 'Filtros ativos',
         'reorder_column' => 'Reordenar coluna',
+        'resize_column' => 'Redimensionar coluna',
     ],
     'placeholders' => [
         'search' => 'Buscar ...',

@@ -18,6 +18,7 @@ return [
         'selected' => 'Dipilih',
         'filtered' => 'Tersaring',
         'reorder_column' => 'Ubah urutan kolom',
+        'resize_column' => 'Ubah lebar kolom',
     ],
     'placeholders' => [
         'search' => 'Cari...',

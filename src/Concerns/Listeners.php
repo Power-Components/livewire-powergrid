@@ -171,7 +171,7 @@ trait Listeners
     }
 
     /**
-     * Restores the declared order and visibility.
+     * Restores the declared order, visibility and widths.
      *
      * @throws Exception
      */
@@ -188,6 +188,7 @@ trait Listeners
         }
 
         $this->arrangeColumns($defaults);
+        $this->columnWidths = [];
         $this->persistState('columns');
     }
 

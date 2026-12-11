@@ -12,4 +12,18 @@ class Cols
 
         return $this;
     }
+
+    public function resizeHandle(string $resizeHandle): self
+    {
+        $this->properties['resizeHandle'] = $resizeHandle;
+
+        return $this;
+    }
+
+    public function resizeLine(string $resizeLine): self
+    {
+        $this->properties['resizeLine'] = $resizeLine;
+
+        return $this;
+    }
 }

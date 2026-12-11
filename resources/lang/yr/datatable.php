@@ -18,6 +18,7 @@ return [
         'selected' => 'Oun To Mu',
         'filtered' => 'Filter',
         'reorder_column' => 'Tún ọwọ̀n tò',
+        'resize_column' => 'Resize column',
     ],
     'placeholders' => [
         'search' => 'Wa...',
