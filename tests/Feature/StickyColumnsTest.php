@@ -17,7 +17,7 @@ function stickyComponent(bool $sticky = true): string
         {
             $this->showCheckBox();
 
-            return [PowerGrid::footer()->showPerPage()];
+            return [PowerGrid::header()->showToggleColumns(), PowerGrid::footer()->showPerPage()];
         }
 
         public function datasource()
@@ -27,7 +27,7 @@ function stickyComponent(bool $sticky = true): string
 
         public function fields(): PowerGridFields
         {
-            return PowerGrid::fields()->add('id')->add('name')->add('price')->add('total', fn () => 1);
+            return PowerGrid::fields()->add('id')->add('name')->add('price')->add('calories')->add('total', fn () => 1);
         }
 
         public function columns(): array
@@ -36,6 +36,7 @@ function stickyComponent(bool $sticky = true): string
                 Column::make('Id', 'id')->sticky(self::$sticky),
                 Column::make('Name', 'name')->sticky(self::$sticky),
                 Column::make('Price', 'price'),
+                Column::make('Calories', 'calories'),
                 Column::make('Total', 'total')->sticky(self::$sticky ? 'right' : false),
                 Column::action('Action')->sticky(self::$sticky),
             ];
@@ -88,4 +89,32 @@ it('renders no sticky markup without sticky columns', function () {
     expect($html)
         ->not->toContain('data-pg-sticky')
         ->not->toContain('pgSticky');
+});
+
+it('keeps sticky columns in place when the columns panel reorders them', function () {
+    $test = Livewire::test(stickyComponent())
+        ->call('applyColumns', [
+            ['field' => 'total', 'hidden' => false],
+            ['field' => 'calories', 'hidden' => false],
+            ['field' => 'name', 'hidden' => true],
+            ['field' => 'price', 'hidden' => false],
+            ['field' => 'id', 'hidden' => false],
+        ]);
+
+    $columns = collect($test->get('columns'));
+
+    expect($columns->map(fn ($c) => data_get($c, 'field'))->all())->toBe(['id', 'name', 'calories', 'price', 'total', ''])
+        ->and((bool) data_get($columns->firstWhere('field', 'name'), 'hidden'))->toBeTrue();
+});
+
+it('lists sticky columns in the columns panel without a reorder handle', function () {
+    $html = Livewire::test(stickyComponent())->html();
+
+    expect($html)
+        ->toMatch('/data-pg-toggle-item[^>]*data-pinned[^>]*data-field="id"/')
+        ->toMatch('/x-sort:item\s+data-pg-toggle-item[^>]*data-field="price"/')
+        ->toContain('data-cy="toggle-field-id"')
+        ->not->toContain('data-cy="toggle-handle-id"')
+        ->not->toContain('data-cy="toggle-handle-total"')
+        ->toContain('data-cy="toggle-handle-price"');
 });

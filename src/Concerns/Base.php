@@ -237,7 +237,7 @@ trait Base
     }
 
     /**
-     * Permute the listed columns among their own slots; unlisted columns keep their position.
+     * Permute the listed columns among their own slots; unlisted and sticky columns keep their position.
      *
      * @param  array<array-key, mixed>  $fields  wanted order, by `field`
      */
@@ -249,7 +249,7 @@ trait Base
         foreach ($this->columns as $index => $column) {
             $field = data_get($column, 'field');
 
-            if (is_string($field) && $field !== '' && ! isset($byField[$field]) && in_array($field, $fields, true)) {
+            if (is_string($field) && $field !== '' && ! isset($byField[$field]) && in_array($field, $fields, true) && $this->stickySide($column) === null) {
                 $slots[] = $index;
                 $byField[$field] = $column;
             }

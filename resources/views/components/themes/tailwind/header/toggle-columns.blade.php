@@ -62,6 +62,37 @@
                 <span class="{{ theme('filter.dropdown.title') }}">{{ $element['title'] }}</span>
             </div>
 
+            {{-- Sticky columns are pinned: they can be hidden but keep their place, so they sit outside the sortable list. --}}
+            @php($pinnedColumns = collect($__partial->visibleColumns)->filter(fn ($column) => $toggleable($column) && $__partial->stickySide($column) !== null))
+            @if ($pinnedColumns->isNotEmpty())
+                <div
+                    wire:ignore
+                    class="{{ theme('filter.dropdown.body') }} space-y-3"
+                >
+                    @foreach ($pinnedColumns as $column)
+                        @php($field = data_get($column, 'field'))
+                        <div
+                            data-pg-toggle-item
+                            data-pinned
+                            data-field="{{ $field }}"
+                            data-column="{{ data_get($column, 'dataField') ?: $field }}"
+                            class="flex items-center gap-2.5"
+                        >
+                            <span class="size-4 shrink-0" aria-hidden="true"></span>
+                            <label class="flex flex-1 items-center gap-2.5 cursor-pointer">
+                                <input
+                                    type="checkbox"
+                                    data-cy="toggle-field-{{ $field }}"
+                                    @checked(! data_get($column, 'hidden'))
+                                    class="{{ theme('header.toggle_columns.checkbox', theme('table.checkbox.input')) }}"
+                                >
+                                <span class="{{ theme('header.toggle_columns.item_label', 'text-sm text-zinc-700 dark:text-zinc-200') }}">{!! data_get($column, 'title') !!}</span>
+                            </label>
+                        </div>
+                    @endforeach
+                </div>
+            @endif
+
             <div
                 x-ref="list"
                 x-sort
@@ -70,7 +101,7 @@
             >
                 @foreach ($__partial->visibleColumns as $column)
                     @php($field = data_get($column, 'field'))
-                    @if ($toggleable($column))
+                    @if ($toggleable($column) && $__partial->stickySide($column) === null)
                         <div
                             x-sort:item
                             data-pg-toggle-item
