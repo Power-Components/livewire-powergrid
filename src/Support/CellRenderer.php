@@ -46,7 +46,7 @@ final readonly class CellRenderer
     {
         return '<td class="'.$column->tdClass.'" style="'.$column->tdStyle.'"'
             .' wire:key="row-'.e((string) $rowId).'-'.e($column->dataField).'-'.e((string) ($childIndex ?? 0)).'"'
-            .' data-column="'.e($column->isAction ? 'actions' : $column->dataField).'">'
+            .' data-column="'.e($column->isAction ? 'actions' : $column->dataField).'"'.$column->stickyAttributes.'>'
             .$this->renderCellBody(
                 $column,
                 $row,

@@ -28,6 +28,7 @@ final readonly class ColumnViewModel
         public ?string $align,
         public string $alignClasses,
         public bool $rawHtml = false,
+        public string $stickyAttributes = '',
     ) {}
 
     public static function alignmentClasses(mixed $align): string

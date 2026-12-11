@@ -25,12 +25,16 @@
     <td
         wire:key="checkbox-row-hide-{{ $attribute }}"
         class="{{ theme('checkbox.th') }}"
+        {!! ($__partial ?? $this)->stickyAttributes(\PowerComponents\LivewirePowerGrid\PowerGridComponent::STICKY_CHECKBOX, ($__partial ?? $this)->stickyCheckboxSide()) !!}
+        @if (($__partial ?? $this)->stickyCheckboxSide()) style="{{ ($__partial ?? $this)->stickyStyle(\PowerComponents\LivewirePowerGrid\PowerGridComponent::STICKY_CHECKBOX) }}" @endif
     >
     </td>
 @elseif($disable)
     <td
         wire:key="checkbox-row-disable-{{ $attribute }}"
         class="{{ theme('checkbox.th') }}"
+        {!! ($__partial ?? $this)->stickyAttributes(\PowerComponents\LivewirePowerGrid\PowerGridComponent::STICKY_CHECKBOX, ($__partial ?? $this)->stickyCheckboxSide()) !!}
+        @if (($__partial ?? $this)->stickyCheckboxSide()) style="{{ ($__partial ?? $this)->stickyStyle(\PowerComponents\LivewirePowerGrid\PowerGridComponent::STICKY_CHECKBOX) }}" @endif
     >
         <div class="{{ theme('checkbox.base') }}">
             <label class="{{ theme('checkbox.label') }}">
@@ -46,6 +50,8 @@
     <td
         wire:key="checkbox-row-{{ $attribute }}"
         class="{{ theme('checkbox.th') }}"
+        {!! ($__partial ?? $this)->stickyAttributes(\PowerComponents\LivewirePowerGrid\PowerGridComponent::STICKY_CHECKBOX, ($__partial ?? $this)->stickyCheckboxSide()) !!}
+        @if (($__partial ?? $this)->stickyCheckboxSide()) style="{{ ($__partial ?? $this)->stickyStyle(\PowerComponents\LivewirePowerGrid\PowerGridComponent::STICKY_CHECKBOX) }}" @endif
     >
         <div class="{{ theme('checkbox.base') }}">
             <label class="{{ theme('checkbox.label') }}">

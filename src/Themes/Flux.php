@@ -104,6 +104,7 @@ class Flux extends Theme
                 ->tbody('text-sm text-zinc-800 dark:text-zinc-200')
                 ->td('px-3 py-3 first:ps-4 last:pe-4 whitespace-nowrap')
                 ->tdActions('px-3 py-3 first:ps-4 last:pe-4 whitespace-nowrap text-end')
+                ->sticky('[--pg-sticky-bg:var(--color-white)] [&_tbody_tr:hover]:[--pg-sticky-bg:var(--color-zinc-50)] dark:[--pg-sticky-bg:var(--color-zinc-900)] dark:[&_tbody_tr:hover]:[--pg-sticky-bg:var(--color-zinc-800)]')
             )
             ->checkbox(fn (Components\Checkbox $checkbox) => $checkbox
                 ->th('px-3 py-3 ps-4 text-left text-xs font-medium text-zinc-500 tracking-wider')

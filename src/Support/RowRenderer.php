@@ -116,13 +116,16 @@ final class RowRenderer
 
         $disable = (bool) data_get($rules, 'disable');
         $hide = (bool) data_get($rules, 'hide');
+        $sticky = $this->component->stickyAttributes(PowerGridComponent::STICKY_CHECKBOX, $this->component->stickyCheckboxSide());
+        $stickyStyle = $this->component->stickyStyle(PowerGridComponent::STICKY_CHECKBOX);
+        $sticky .= $stickyStyle !== '' ? ' style="'.$stickyStyle.'"' : '';
 
         if ($hide) {
-            return '<td wire:key="checkbox-row-hide-'.e($checkboxAttribute).'" class="'.theme('table.checkbox.th').'"></td>';
+            return '<td wire:key="checkbox-row-hide-'.e($checkboxAttribute).'" class="'.theme('table.checkbox.th').'"'.$sticky.'></td>';
         }
 
         if ($disable) {
-            return '<td wire:key="checkbox-row-disable-'.e($checkboxAttribute).'" class="'.theme('table.checkbox.th').'">'
+            return '<td wire:key="checkbox-row-disable-'.e($checkboxAttribute).'" class="'.theme('table.checkbox.th').'"'.$sticky.'>'
                 .'<div class="'.theme('table.checkbox.base').'">'
                 .'<label class="'.theme('table.checkbox.label').'">'
                 .'<input '.$inputAttributes.' disabled type="checkbox">'
@@ -131,7 +134,7 @@ final class RowRenderer
                 .'</td>';
         }
 
-        return '<td wire:key="checkbox-row-'.e($checkboxAttribute).'" class="'.theme('table.checkbox.th').'">'
+        return '<td wire:key="checkbox-row-'.e($checkboxAttribute).'" class="'.theme('table.checkbox.th').'"'.$sticky.'>'
             .'<div class="'.theme('table.checkbox.base').'">'
             .'<label class="'.theme('table.checkbox.label').'">'
             .'<input'

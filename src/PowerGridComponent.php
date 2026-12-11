@@ -54,6 +54,7 @@ class PowerGridComponent extends Component implements Context
     use Concerns\SoftDeletes;
     use Concerns\Sorting;
     use Concerns\State\ResolvesBeforeSearch;
+    use Concerns\StickyColumns;
     use Concerns\Summarize;
     use WithPagination;
 
@@ -496,6 +497,7 @@ class PowerGridComponent extends Component implements Context
                 $bodyClass = $this->columnString($column, 'bodyClass');
                 $bodyStyle = $this->columnString($column, 'bodyStyle');
                 $hidden = (bool) data_get($column, 'hidden');
+                $stickyKey = $this->stickyKey($column);
 
                 $customView = data_get($column, 'customContent.view');
                 $customParams = data_get($column, 'customContent.params', []);
@@ -512,7 +514,7 @@ class PowerGridComponent extends Component implements Context
                     customView: is_string($customView) ? $customView : null,
                     customParams: is_array($customParams) ? $customParams : [],
                     tdClass: Arr::toCssClasses([$tdClass, $bodyClass, $alignClasses]),
-                    tdStyle: Arr::toCssStyles(['display:none' => $hidden, $bodyStyle]),
+                    tdStyle: Arr::toCssStyles(array_filter(['display:none' => $hidden, $bodyStyle, $this->stickyStyle($stickyKey)])),
                     // contentClassField and array contentClasses depend on the row, so they resolve per cell
                     spanClassStatic: is_array($contentClasses) || $contentClassField !== ''
                         ? null
@@ -520,6 +522,7 @@ class PowerGridComponent extends Component implements Context
                     align: $align,
                     alignClasses: $alignClasses,
                     rawHtml: isset($rawFields[$field]),
+                    stickyAttributes: $this->stickyAttributes($stickyKey, $this->stickySide($column)),
                 );
             })
             ->values()

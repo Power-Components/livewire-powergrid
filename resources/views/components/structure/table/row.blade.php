@@ -33,6 +33,7 @@
 
 @includeWhen($__partial->checkbox && $__partial->checkboxAttribute, theme_view('table.checkbox-row'), [
     'attribute' => $row->{$__partial->checkboxAttribute} ?? null,
+    '__partial' => $__partial,
 ])
 
 @foreach ($__partial->visibleColumns as $column)
@@ -68,6 +69,8 @@
         }
 
         $alignClasses = ColumnViewModel::alignmentClasses(data_get($column, 'align'));
+        $stickyKey = $__partial->stickyKey($column);
+        $stickyStyle = $__partial->stickyStyle($stickyKey);
     @endphp
     <td
         @class([
@@ -78,9 +81,11 @@
         @style([
             'display:none' => data_get($column, 'hidden'),
             data_get($column, 'bodyStyle'),
+            $stickyStyle => $stickyStyle !== '',
         ])
         wire:key="row-{{ $rowId }}-{{ $field }}-{{ $childIndex ?? 0 }}"
         data-column="{{ data_get($column, 'isAction') ? 'actions' : $field }}"
+        {!! $__partial->stickyAttributes($stickyKey, $__partial->stickySide($column)) !!}
     >
         @if (count(data_get($column, 'customContent')) > 0)
             @include(data_get($column, 'customContent.view'), data_get($column, 'customContent.params'))

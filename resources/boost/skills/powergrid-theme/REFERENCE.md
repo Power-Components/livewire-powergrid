@@ -108,7 +108,7 @@ shape. Every leaf is snake_cased by `HasProperties::toArray()`.
 - `->enabledFilters(fn (Components\HeaderButton $b) => ...)`: `wrapper`, `label`, `iconClass`, `pill`, `pillClearAll` → `header.enabled_filters.*`
 
 ### `table()`
-- `->layout(...)`: `container`, `table`, `thead`, `tr`, `theadTr`, `emptyState`, `th`, `thActions`, `tbody`, `td`, `tdActions` → `table.layout.*` (DaisyUI additionally uses `trStriped`/`trNotStriped`)
+- `->layout(...)`: `container`, `table`, `thead`, `tr`, `theadTr`, `emptyState`, `th`, `thActions`, `tbody`, `td`, `tdActions`, `sticky` (sets `--pg-sticky-bg`, the background of rows with `Column::sticky()` cells that have none of their own; sticky cells take their row's background and header cells the thead's) → `table.layout.*` (DaisyUI additionally uses `trStriped`/`trNotStriped`)
 - `->body(fn (Components\Body $b) => $b->tr(fn (Components\Tr $tr) => ...))`: `responsive`, `responsiveToggleIcon` → `table.body.tr.*`
 - `->checkbox(fn (Components\Checkbox $c) => ...)`: `th`, `base`, `label`, `input` → `table.checkbox.*`
 - `->radio(fn (Components\Radio $r) => ...)`: `th`, `base`, `label`, `input` → `table.radio.*`
