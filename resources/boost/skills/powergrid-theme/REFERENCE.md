@@ -21,7 +21,7 @@ hand-written list here if the source has changed.
 | `src/Themes/Components/Layout.php` | CSS-class group used inside every section's `->layout(Closure)`. |
 | `src/Themes/Components/Header.php` | `view()`, `layout()`, `searchBox()`, plus the header-control buttons `toggleColumns()`, `softDeletes()`, `filters()`, `filterBuilder()`, `export()`, `enabledFilters()` (each takes a `HeaderButton` closure). |
 | `src/Themes/Components/HeaderButton.php` | Header-control styling: `button`, `icon`, `iconClass`, `label`, `menu`, `menuItem`, `panel`, `badge`, `wrapper`, `pill`, `pillClearAll`, `view`. |
-| `src/Themes/Components/SearchBox.php` | `view`, `container`, `relativeMain`, `input`, `iconSearchWrapper`, `iconCloseWrapper`, `iconClose`, `iconSearch`, `icon`, `iconClear`. |
+| `src/Themes/Components/SearchBox.php` | `view`, `container`, `relativeMain`, `input`, `iconSearchWrapper`, `iconCloseWrapper`, `iconClose`, `iconSearch`, `icon`, `iconClear`, plus the power search help panel `helpWrapper`, `helpButton`, `helpPanel`, `helpHint`, `helpItem`, `helpKey`, `helpExample`. |
 | `src/Themes/Components/Table.php` | `view()`, `layout()`, `body()`, `checkbox()`, `radio()`. |
 | `src/Themes/Components/Body.php` | `tr(Closure\|string)`. |
 | `src/Themes/Components/Tr.php` | `base`, `responsive`, `responsiveToggleIcon`. |
@@ -99,7 +99,7 @@ shape. Every leaf is snake_cased by `HasProperties::toArray()`.
 ### `header()`
 - `view` → `header.view`
 - `->layout(fn (Components\Layout $l) => ...)`: `container`, `subContainer`, `actionsContainer`, `actions` → `header.layout.*`
-- `->searchBox(fn (Components\SearchBox $s) => ...)`: `view`, `container`, `relativeMain`, `input`, `iconSearchWrapper`, `iconCloseWrapper`, `iconClose`, `iconSearch`, `icon`, `iconClear` → `header.search_box.*`
+- `->searchBox(fn (Components\SearchBox $s) => ...)`: `view`, `container`, `relativeMain`, `input`, `iconSearchWrapper`, `iconCloseWrapper`, `iconClose`, `iconSearch`, `icon`, `iconClear`, `helpWrapper`, `helpButton`, `helpPanel`, `helpHint`, `helpItem`, `helpKey`, `helpExample` → `header.search_box.*`
 - `->toggleColumns(fn (Components\HeaderButton $b) => ...)`: `button`, `iconClass`, `label`, `menu`, `menuItem`, `panel` → `header.toggle_columns.*`
 - `->softDeletes(fn (Components\HeaderButton $b) => ...)`: `button`, `iconClass`, `label`, `menu`, `menuItem` → `header.soft_deletes.*`
 - `->filters(fn (Components\HeaderButton $b) => ...)`: `wrapper`, `button`, `iconClass`, `label` → `header.filters.*`

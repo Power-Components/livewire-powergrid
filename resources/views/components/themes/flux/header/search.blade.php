@@ -25,5 +25,6 @@
                 />
             @endif
         </div>
+        @includeIf(theme_view('header.search-help'), ['__partial' => $__partial ?? $this])
     </div>
 @endif

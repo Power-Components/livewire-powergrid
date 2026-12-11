@@ -109,4 +109,8 @@ return [
             'message' => "Are you sure you want to perform this action? \n\n Enter :confirmValue to confirm.",
         ],
     ],
+    'power_search' => [
+        'help' => 'Search filters',
+        'hint' => 'Type key:value in the search. Compare with > >= < <=, use a..b for a range, a,b for any of, and -key:value to exclude. Click an example to add it.',
+    ],
 ];
