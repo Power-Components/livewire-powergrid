@@ -8,7 +8,7 @@ window.pgAlpine.data('pgToggleColumns', (defaults = []) => ({
     },
 
     items() {
-        return [...this.$refs.list.querySelectorAll('[data-pg-toggle-item]')]
+        return [...this.$root.querySelectorAll('[data-pg-toggle-item]')]
     },
 
     draft() {
@@ -16,6 +16,7 @@ window.pgAlpine.data('pgToggleColumns', (defaults = []) => ({
             field: item.dataset.field,
             column: item.dataset.column,
             hidden: !item.querySelector('input[type="checkbox"]').checked,
+            pinned: 'pinned' in item.dataset,
         }))
     },
 
@@ -38,7 +39,7 @@ window.pgAlpine.data('pgToggleColumns', (defaults = []) => ({
             const item = items.get(field)
 
             if (item) {
-                this.$refs.list.append(item)
+                'pinned' in item.dataset || this.$refs.list.append(item)
                 item.querySelector('input[type="checkbox"]').checked = !hidden
             }
         })
@@ -49,6 +50,7 @@ window.pgAlpine.data('pgToggleColumns', (defaults = []) => ({
     apply() {
         const draft = this.draft()
         const hidden = new Map(draft.map(column => [column.column, column.hidden]))
+        const sortable = draft.filter(column => !column.pinned)
         const component = this.$root.closest('[wire\\:id]')
 
         component.querySelectorAll('tr').forEach(row => {
@@ -65,6 +67,12 @@ window.pgAlpine.data('pgToggleColumns', (defaults = []) => ({
                 }
             }
 
+            // Sticky cells keep their slot: their left offset is rendered by the server for that position.
+            draft.filter(column => column.pinned && cells.has(column.column)).forEach(column => {
+                cells.get(column.column).style.display = column.hidden ? 'none' : ''
+                cells.delete(column.column)
+            })
+
             // Listed cells swap among their own slots; checkbox, detail and action cells stay put.
             const slots = [...cells.values()].map(cell => {
                 const slot = document.createComment('')
@@ -73,7 +81,7 @@ window.pgAlpine.data('pgToggleColumns', (defaults = []) => ({
                 return slot
             })
 
-            draft.filter(column => cells.has(column.column)).forEach((column, index) => {
+            sortable.filter(column => cells.has(column.column)).forEach((column, index) => {
                 const cell = cells.get(column.column)
                 cell.style.display = column.hidden ? 'none' : ''
                 slots[index].replaceWith(cell)
