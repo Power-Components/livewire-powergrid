@@ -113,6 +113,21 @@ class PowerGridServiceProvider extends ServiceProvider
         $this->registerLiteComponents();
         $this->loadTranslationsFrom(__DIR__.'/../../resources/lang', $this->packageName);
 
+        // Register Blade and Livewire rule modifiers outside of framework-agnostic Turbine.
+        RuleManager::registerModifiers([
+            'bladeComponent',
+            'detailView',
+            'dispatch',
+            'dispatchTo',
+            'emit',
+            'loop',
+            'slot',
+        ]);
+
+        // Explicitly override Turbine's framework-agnostic Button macros in `boot()`
+        // so PowerGrid's Livewire bindings always win regardless of provider registration order.
+        Macros::actions();
+
         Testable::mixin(new TestActions());
     }
 
@@ -136,7 +151,6 @@ class PowerGridServiceProvider extends ServiceProvider
         $this->app->alias(FilterManager::class, 'filter');
 
         Macros::columns();
-        Macros::actions();
         Macros::builder();
 
         foreach (PowerGridManager::$plugins as $plugin) {
