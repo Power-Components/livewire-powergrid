@@ -13,9 +13,11 @@ final readonly class CellRenderer
     public function render(object $row, int $rowIndex, ?int $childIndex, string|int $rowId): string
     {
         $html = '';
+        $actionsWrapperClass = theme('table.body.td.actions_wrapper');
+        $hasActionsFromView = method_exists($this->component, 'actionsFromView');
 
         foreach ($this->component->columnViewModels as $column) {
-            $html .= $this->renderCell($column, $row, $rowIndex, $childIndex, $rowId);
+            $html .= $this->renderCell($column, $row, $rowIndex, $childIndex, $rowId, $actionsWrapperClass, $hasActionsFromView);
         }
 
         return $html;
@@ -30,20 +32,29 @@ final readonly class CellRenderer
     public function renderColumns(?array $dataFields, object $row, string|int $rowId): array
     {
         $cells = [];
+        $actionsWrapperClass = theme('table.body.td.actions_wrapper');
+        $hasActionsFromView = method_exists($this->component, 'actionsFromView');
 
         foreach ($this->component->columnViewModels as $column) {
             $key = $column->isAction ? 'actions' : $column->dataField;
 
             if ($dataFields === null || (! $column->isAction && in_array($column->dataField, $dataFields, true))) {
-                $cells[$key] = $this->renderCell($column, $row, 1, null, $rowId);
+                $cells[$key] = $this->renderCell($column, $row, 1, null, $rowId, $actionsWrapperClass, $hasActionsFromView);
             }
         }
 
         return $cells;
     }
 
-    private function renderCell(ColumnViewModel $column, object $row, int $rowIndex, ?int $childIndex, string|int $rowId): string
-    {
+    private function renderCell(
+        ColumnViewModel $column,
+        object $row,
+        int $rowIndex,
+        ?int $childIndex,
+        string|int $rowId,
+        string $actionsWrapperClass,
+        bool $hasActionsFromView,
+    ): string {
         return '<td class="'.$column->tdClass.'" style="'.$column->tdStyle.'"'
             .' wire:key="row-'.e((string) $rowId).'-'.e($column->dataField).'-'.e((string) ($childIndex ?? 0)).'"'
             .' data-column="'.e($column->isAction ? 'actions' : $column->dataField).'"'.$column->stickyAttributes.'>'
@@ -51,8 +62,8 @@ final readonly class CellRenderer
                 $column,
                 $row,
                 $rowIndex,
-                trim(theme('table.body.td.actions_wrapper').' '.$column->alignClasses),
-                method_exists($this->component, 'actionsFromView'),
+                trim($actionsWrapperClass.' '.$column->alignClasses),
+                $hasActionsFromView,
             )
             .'</td>';
     }
