@@ -6,7 +6,7 @@ use Exception;
 use PowerComponents\LivewirePowerGrid\Plugins\PluginBase;
 use PowerComponents\LivewirePowerGrid\Support\FilterKey;
 use PowerComponents\Turbine\Components\Filters\FilterManager;
-use PowerComponents\Turbine\Support\FilterBag;
+use PowerComponents\Turbine\Turbine;
 
 /**
  * Canonical filter bag state.
@@ -39,7 +39,7 @@ trait ManagesFilterState
     {
         $key = $this->filterBagKey($field) ?: $field;
         $record = is_array($this->filters[$key] ?? null) ? $this->filters[$key] : [];
-        $record['type'] = FilterBag::normalizeType($type);
+        $record['type'] = Turbine::normalizeFilterType($type);
         $record['value'] = $value;
 
         if ($op !== null) {
@@ -189,7 +189,7 @@ trait ManagesFilterState
         $record = $this->filters[$this->filterBagKey($field) ?: $field] ?? null;
 
         /** @var array<string, mixed>|null $record */
-        return FilterBag::isRecord($record) ? $record : null;
+        return Turbine::isFilterRecord($record) ? $record : null;
     }
 
     protected function forgetFilter(string $field): void
@@ -290,7 +290,7 @@ trait ManagesFilterState
             $field = $this->declaredFilterField($filter);
             $column = data_get($filter, 'column');
             $column = is_string($column) && $column !== '' ? $column : $field;
-            $bagKey = FilterBag::bagKey($column, $field !== '' ? $field : null);
+            $bagKey = Turbine::filterBagKey($column, $field !== '' ? $field : null);
 
             if ($bagKey === '') {
                 continue;
@@ -308,7 +308,7 @@ trait ManagesFilterState
                 continue;
             }
 
-            $types[$bagKey] ??= FilterBag::normalizeType($type);
+            $types[$bagKey] ??= Turbine::normalizeFilterType($type);
 
             if ($type === 'number' && $field !== '') {
                 $bounds[$field.'_start'] = $bagKey;
@@ -380,7 +380,7 @@ trait ManagesFilterState
                 $record['op'] = $op;
             }
 
-            if (FilterBag::isValuelessOperator($op)) {
+            if (Turbine::isValuelessFilterOperator($op)) {
                 $record['type'] ??= 'input_text';
                 $record['value'] = null;
             }
@@ -396,7 +396,7 @@ trait ManagesFilterState
                 continue;
             }
 
-            if (! FilterBag::isRecord($record) || ! FilterBag::isActive($record)) {
+            if (! Turbine::isFilterRecord($record) || ! Turbine::isFilterActive($record)) {
                 unset($this->filters[$field]);
             }
         }
@@ -433,7 +433,7 @@ trait ManagesFilterState
     protected function normalizeFilterRecordsWithPlugins(): void
     {
         foreach ($this->filters as $field => $record) {
-            if (! is_string($field) || ! FilterBag::isRecord($record)) {
+            if (! is_string($field) || ! Turbine::isFilterRecord($record)) {
                 continue;
             }
 

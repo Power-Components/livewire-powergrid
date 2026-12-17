@@ -4,12 +4,10 @@ namespace PowerComponents\LivewirePowerGrid\Plugins;
 
 use Illuminate\Database\Eloquent\{Builder as EloquentBuilder, Model};
 use Illuminate\Database\Query\Builder as QueryBuilder;
-use Illuminate\Pipeline\Pipeline;
 use Illuminate\Support\Collection;
 use PowerComponents\LivewirePowerGrid\{Column, PowerGridComponent};
-use PowerComponents\Turbine\Column as TurbineColumn;
+use PowerComponents\Turbine\{Column as TurbineColumn, Turbine};
 use PowerComponents\Turbine\DataSource\ProcessDataSource;
-use PowerComponents\Turbine\DataSource\Processors\Database\Pipelines\SoftDeletes;
 use stdClass;
 
 /**
@@ -123,7 +121,7 @@ abstract class PluginBase
             });
         } elseif ($query instanceof EloquentBuilder || $query instanceof QueryBuilder) {
             /** @var EloquentBuilder<Model>|QueryBuilder $query */
-            $query = app(Pipeline::class)->send($query)->through([new SoftDeletes($this->component)])->thenReturn();
+            $query = Turbine::applySoftDeletes($this->component, $query);
             $row = $query->where($this->component->primaryKey, $id)->first();
         } else {
             return false;

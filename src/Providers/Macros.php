@@ -10,9 +10,8 @@ use Laravel\Scout\{Builder, Builder as ScoutBuilder};
 use Laravel\Scout\Contracts\PaginatesEloquentModels;
 use PowerComponents\LivewirePowerGrid\{Button, Column};
 use PowerComponents\LivewirePowerGrid\PowerGridComponent;
-use PowerComponents\Turbine\{Button as TurbineButton, Column as TurbineColumn};
+use PowerComponents\Turbine\{Button as TurbineButton, Column as TurbineColumn, Turbine};
 use PowerComponents\Turbine\Components\Rules\RuleActions;
-use PowerComponents\Turbine\DataSource\Support\Sql;
 
 class Macros
 {
@@ -108,8 +107,8 @@ class Macros
                 $this->rawQueries[] = [
                     'method' => 'orderByRaw',
                     'sql' => $tableName
-                        ? Sql::sortStringAsNumber("`$tableName`.`$this->dataField`")
-                        : Sql::sortStringAsNumber($this->dataField),
+                        ? Turbine::sortStringAsNumber("`$tableName`.`$this->dataField`")
+                        : Turbine::sortStringAsNumber($this->dataField),
                     'bindings' => [],
                 ];
             }
