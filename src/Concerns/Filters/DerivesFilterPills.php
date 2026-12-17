@@ -3,7 +3,7 @@
 namespace PowerComponents\LivewirePowerGrid\Concerns\Filters;
 
 use Closure;
-use PowerComponents\Turbine\Support\FilterBag;
+use PowerComponents\Turbine\Turbine;
 
 trait DerivesFilterPills
 {
@@ -51,7 +51,7 @@ trait DerivesFilterPills
             $key = $this->filterBagKey($this->declaredFilterField($filter));
             $record = $key === '' ? null : $this->filterRecord($key);
 
-            if ($record === null || ! FilterBag::isActive($record) || isset($seen[$key])) {
+            if ($record === null || ! Turbine::isFilterActive($record) || isset($seen[$key])) {
                 continue;
             }
 
@@ -63,7 +63,7 @@ trait DerivesFilterPills
                 'label' => (is_string($recordLabel) && $recordLabel !== '') ? $recordLabel : ($labels[$key] ?? $key),
             ];
 
-            if (FilterBag::isValuelessOperator($record['op'] ?? null)) {
+            if (Turbine::isValuelessFilterOperator($record['op'] ?? null)) {
                 $pill['disabled'] = true;
             }
 
@@ -97,7 +97,7 @@ trait DerivesFilterPills
         $op = $record['op'] ?? null;
         $op = is_array($op) ? collect($op)->values()->first() : $op;
 
-        if (FilterBag::isValuelessOperator($op)) {
+        if (Turbine::isValuelessFilterOperator($op)) {
             return $this->pillText(trans('livewire-powergrid::datatable.input_text_options.'.$this->pillText($op)));
         }
 

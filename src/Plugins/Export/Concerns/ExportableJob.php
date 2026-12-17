@@ -4,12 +4,10 @@ namespace PowerComponents\LivewirePowerGrid\Plugins\Export\Concerns;
 
 use Illuminate\Database\Eloquent;
 use Illuminate\Database\Eloquent\{Builder, Model};
-use Illuminate\Pipeline\Pipeline;
 use Illuminate\Support\{Collection, LazyCollection, Str, Stringable};
 use PowerComponents\LivewirePowerGrid\{Column, PowerGridComponent};
 use PowerComponents\Turbine\DataSource\{DataTransformer, ProcessDataSource};
-use PowerComponents\Turbine\DataSource\Processors\Database\Pipelines;
-use PowerComponents\Turbine\DataSource\Support\Sql;
+use PowerComponents\Turbine\Turbine;
 
 /** @codeCoverageIgnore */
 trait ExportableJob
@@ -100,19 +98,14 @@ trait ExportableJob
 
         $sortField = $queryOptions['sortField']
             ?? $this->componentTable->sortField;
-        $sortDirection = Sql::sanitizeSortDirection($queryOptions['sortDirection']
+        $sortDirection = Turbine::sanitizeSortDirection($queryOptions['sortDirection']
             ?? $this->componentTable->sortDirection) === 'desc' ? 'desc' : 'asc';
 
         // Same scoping as the grid and the sync export, so a chunk never holds rows the user cannot see.
+        $query = Turbine::applyFilters($this->componentTable, $processDataSource->datasource);
+        $query = Turbine::applySoftDeletes($this->componentTable, $query);
         /** @var Builder<Model> $query */
-        $query = app(Pipeline::class)
-            ->send($processDataSource->datasource)
-            ->through([
-                new Pipelines\Filters($this->componentTable),
-                new Pipelines\SoftDeletes($this->componentTable),
-                new Pipelines\ColumnRawQueries($this->componentTable),
-            ])
-            ->thenReturn();
+        $query = Turbine::applyColumnRawQueries($this->componentTable, $query);
 
         $query = $query
             ->when($filtered, function ($query, $filtered) use ($property) {

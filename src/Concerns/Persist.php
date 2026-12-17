@@ -5,8 +5,8 @@ namespace PowerComponents\LivewirePowerGrid\Concerns;
 use Exception;
 use Livewire\Attributes\Locked;
 use PowerComponents\LivewirePowerGrid\PowerGridComponent;
-use PowerComponents\Turbine\DataSource\Support\Sql;
 use PowerComponents\Turbine\Support\State\StatePersister;
+use PowerComponents\Turbine\Turbine;
 use Psr\SimpleCache\InvalidArgumentException;
 
 /** @codeCoverageIgnore */
@@ -175,7 +175,7 @@ trait Persist
             }
 
             $sortDirection = $state['sortDirection'] ?? null;
-            $this->sortDirection = Sql::sanitizeSortDirection(is_string($sortDirection) ? $sortDirection : null);
+            $this->sortDirection = Turbine::sanitizeSortDirection(is_string($sortDirection) ? $sortDirection : null);
 
             $sortArray = $state['sortArray'] ?? [];
             if (is_array($sortArray)) {

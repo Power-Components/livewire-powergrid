@@ -5,10 +5,9 @@ namespace PowerComponents\LivewirePowerGrid\Concerns;
 use Illuminate\Database\Eloquent\{Builder as EloquentBuilder, Model};
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Database\Query\Builder as QueryBuilder;
-use Illuminate\Pipeline\Pipeline;
 use Livewire\Attributes\Locked;
 use PowerComponents\LivewirePowerGrid\Components\SetUp\{Tab, Tabs};
-use PowerComponents\Turbine\DataSource\Processors\Database\Pipelines\Filters;
+use PowerComponents\Turbine\Turbine;
 
 trait HasTabs
 {
@@ -233,10 +232,7 @@ trait HasTabs
         }
 
         /** @var EloquentBuilder<Model>|QueryBuilder|Relation<Model, Model, mixed> $filtered */
-        $filtered = app(Pipeline::class)
-            ->send($datasource)
-            ->through([new Filters($this)])
-            ->thenReturn();
+        $filtered = Turbine::applyFilters($this, $datasource);
 
         $base = match (true) {
             $filtered instanceof QueryBuilder => clone $filtered,

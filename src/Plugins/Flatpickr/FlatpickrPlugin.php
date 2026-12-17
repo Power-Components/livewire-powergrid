@@ -5,7 +5,8 @@ namespace PowerComponents\LivewirePowerGrid\Plugins\Flatpickr;
 use Illuminate\Support\Str;
 use Livewire\Attributes\On;
 use PowerComponents\LivewirePowerGrid\Plugins\PluginBase;
-use PowerComponents\Turbine\Support\{FilterBag, FilterDateRange};
+use PowerComponents\Turbine\Support\FilterDateRange;
+use PowerComponents\Turbine\Turbine;
 
 class FlatpickrPlugin extends PluginBase
 {
@@ -139,7 +140,7 @@ class FlatpickrPlugin extends PluginBase
     private function filterTimezone(string $field): ?string
     {
         $filter = collect($this->component->declaredFilters())
-            ->first(fn ($filter) => FilterBag::matchesDefinition($filter, $field) && filled(data_get($filter, 'params.timezone')));
+            ->first(fn ($filter) => Turbine::filterMatchesField($filter, $field) && filled(data_get($filter, 'params.timezone')));
 
         $timezone = data_get($filter, 'params.timezone');
 
