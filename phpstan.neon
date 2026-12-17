@@ -11,7 +11,6 @@ parameters:
         - '#Cannot call method [a-zA-Z0-9\\_]#'
     excludePaths:
         - './src/Plugins/Export/OpenSpout/*'
-        - './src/Themes/Theme.php'
         - './src/Testing/TestActions.php'
 
     treatPhpDocTypesAsCertain: false
