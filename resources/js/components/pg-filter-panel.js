@@ -1,3 +1,13 @@
+import {
+    IGNORED_DRAFT_INPUT_TYPES,
+    computePanelGeometry,
+    countActiveFilterPills,
+    extractDraftPath,
+    normalizeDraftContainer,
+    readInputValue,
+    setNestedDraftValue,
+} from './pg-filter-panel-state'
+
 const PANEL_OVERLAYS = '.flatpickr-calendar, .ts-dropdown, .ss-content'
 const OPEN_OVERLAYS = '.flatpickr-calendar.open, .ts-wrapper.dropdown-active, .ss-content.ss-open-below, .ss-content.ss-open-above'
 
@@ -64,40 +74,29 @@ window.pgAlpine.data('pgFilterPanel', () => ({
             return
         }
 
+        const geometry = computePanelGeometry({
+            triggerRect: trigger.getBoundingClientRect(),
+            panelHeight: panel.offsetHeight || 0,
+            columns: panel.dataset.columns,
+            viewportWidth: window.innerWidth,
+            viewportHeight: window.innerHeight,
+        })
+
         // Below the breakpoint the panel is a full-width sheet handled by CSS.
-        if (window.innerWidth < 768) {
+        if (geometry.sheet) {
             panel.style.position = panel.style.top = panel.style.left = ''
             panel.style.right = panel.style.width = panel.style.maxHeight = ''
 
             return
         }
 
-        const margin = 8
-        const gap = 8
-        const t = trigger.getBoundingClientRect()
-        const widths = { 1: 320, 2: 512, 3: 672 }
-        const width = Math.min(widths[panel.dataset.columns] ?? 672, window.innerWidth - margin * 2)
-
-        // Right-align to the trigger, then clamp inside the viewport.
-        let left = t.right - width
-        left = Math.max(margin, Math.min(left, window.innerWidth - width - margin))
-
-        // Prefer below the trigger; flip above when there is not enough room.
-        const panelHeight = panel.offsetHeight || 0
-        const below = window.innerHeight - t.bottom - gap - margin
-        const above = t.top - gap - margin
-        const flip = below < panelHeight && above > below
-
-        const top = flip ? Math.max(margin, t.top - gap - panelHeight) : t.bottom + gap
-        const maxHeight = flip ? above : below
-
         panel.style.position = 'fixed'
-        panel.style.width = `${width}px`
-        panel.style.left = `${left}px`
+        panel.style.width = `${geometry.width}px`
+        panel.style.left = `${geometry.left}px`
         panel.style.right = 'auto'
-        panel.style.top = `${top}px`
+        panel.style.top = `${geometry.top}px`
         panel.style.bottom = 'auto'
-        panel.style.maxHeight = `${Math.max(160, maxHeight)}px`
+        panel.style.maxHeight = `${geometry.maxHeight}px`
     },
 
     ensureDraftObject() {
@@ -146,23 +145,7 @@ window.pgAlpine.data('pgFilterPanel', () => ({
     },
 
     badgeCount() {
-        const filters = this.$wire.enabledFilters || []
-        const unique = new Set()
-
-        filters.forEach((filter) => {
-            if ((filter.source || null) === 'filterBuilder') {
-                return
-            }
-
-            let field = String(filter.field || '')
-            field = field.replace(/_start$/, '').replace(/_end$/, '')
-
-            if (field !== '') {
-                unique.add(field)
-            }
-        })
-
-        return unique.size
+        return countActiveFilterPills(this.$wire.enabledFilters || [])
     },
 
     // Esc closes an open calendar/select first; runs in capture so it sees the overlay before the library closes it.
@@ -214,10 +197,10 @@ window.pgAlpine.data('pgFilterFlyout', () => ({
 }))
 
 function ensureDraftObject(wire) {
-    const raw = wire.draftFilters
+    const normalized = normalizeDraftContainer(wire.draftFilters)
 
-    if (raw === null || raw === undefined || Array.isArray(raw)) {
-        wire.draftFilters = {}
+    if (normalized !== wire.draftFilters) {
+        wire.draftFilters = normalized
     }
 }
 
@@ -225,88 +208,26 @@ function collectDraftFrom(root) {
     const draft = {}
 
     root.querySelectorAll('input, select, textarea').forEach((el) => {
-        if (['button', 'submit', 'reset', 'file', 'image'].includes(el.type)) {
+        if (IGNORED_DRAFT_INPUT_TYPES.includes(el.type)) {
             return
         }
 
-        const path = draftPath(el)
+        const path = extractDraftPath(el.getAttribute('data-pg-draft'), el.attributes)
 
         if (!path) {
             return
         }
 
-        setNested(draft, path, inputValue(el))
+        const value = readInputValue({
+            type: el.type,
+            checked: el.checked,
+            multiple: el.multiple,
+            selectedValues: el.multiple ? Array.from(el.selectedOptions).map((option) => option.value) : undefined,
+            value: el.value,
+        })
+
+        setNestedDraftValue(draft, path, value)
     })
 
     return draft
-}
-
-function draftPath(el) {
-    const marked = el.getAttribute('data-pg-draft')
-
-    if (marked) {
-        return marked
-    }
-
-    const property = wireModelProperty(el)
-
-    if (!property || property.indexOf('draftFilters') !== 0) {
-        return null
-    }
-
-    const path = property.replace(/^draftFilters\.?/, '')
-
-    return path === '' ? null : path
-}
-
-function wireModelProperty(el) {
-    for (const attr of el.attributes) {
-        if (!isModelAttribute(attr.name)) {
-            continue
-        }
-
-        const value = attr.value
-
-        if (value && value.indexOf('draftFilters') === 0) {
-            return value
-        }
-    }
-
-    return null
-}
-
-function isModelAttribute(name) {
-    return name === 'wire:model'
-        || name.startsWith('wire:model.')
-        || name === 'x-model'
-        || name.startsWith('x-model.')
-}
-
-function setNested(obj, path, value) {
-    const parts = path.split('.')
-    let current = obj
-
-    for (let i = 0; i < parts.length - 1; i++) {
-        const key = parts[i]
-
-        if (typeof current[key] !== 'object' || current[key] === null || Array.isArray(current[key])) {
-            current[key] = {}
-        }
-
-        current = current[key]
-    }
-
-    current[parts[parts.length - 1]] = value
-}
-
-function inputValue(el) {
-    if (el.type === 'checkbox') {
-        return el.checked
-    }
-
-    if (el.multiple) {
-        return Array.from(el.selectedOptions).map((option) => option.value)
-    }
-
-    return el.value
 }
