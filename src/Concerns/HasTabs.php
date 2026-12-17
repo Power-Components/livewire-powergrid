@@ -59,7 +59,7 @@ trait HasTabs
             return $query;
         }
 
-        if (is_array($tab->scope) && $this->queryIsBuilder($query)) {
+        if (is_array($tab->scope) && ($query instanceof EloquentBuilder || $query instanceof QueryBuilder || $query instanceof Relation)) {
             $scope = $this->resolveTabScope($tab->scope);
 
             if ($scope !== null) {
