@@ -9,10 +9,16 @@ use PowerComponents\Turbine\Column as TurbineColumn;
 use PowerComponents\Turbine\Components\Rules\{RuleEditOnClick, RuleManager};
 use stdClass;
 
+/**
+ * @deprecated Use Column::editable() / InlineEditPlugin instead.
+ */
 class EditablePlugin extends PluginBase
 {
     public static function boot(): void
     {
+        /**
+         * @deprecated Use Column::editable() / editableAs*() instead.
+         */
         Column::macro('editOnClick', function (
             bool $hasPermission = true,
             string $dataField = '',
@@ -36,7 +42,9 @@ class EditablePlugin extends PluginBase
         // Register rule modifiers
         RuleManager::registerModifiers(static::ruleModifiers());
 
-        // Register rule factory method on RuleManager
+        /**
+         * @deprecated Use Column::editable() with when() or Rule::editOnClick() with editable() instead.
+         */
         RuleManager::macro('editOnClick', function (string $column): RuleEditOnClick {
             return new RuleEditOnClick($column);
         });

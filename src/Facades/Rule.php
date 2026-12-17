@@ -8,7 +8,7 @@ use PowerComponents\Turbine\Components\Rules\{RuleActions, RuleCheckbox, RuleEdi
 /**
  * @method static RuleActions button(string $button)
  * @method static RuleToggleable toggleable(string $column)
- * @method static RuleEditOnClick editOnClick(string $column)
+ * @method static RuleEditOnClick editOnClick(string $column) @deprecated Use Column::editable() instead.
  * @method static RuleRows rows()
  * @method static RuleCheckbox checkbox()
  * @method static RuleRadio radio()
