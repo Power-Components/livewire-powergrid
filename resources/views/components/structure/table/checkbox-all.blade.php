@@ -21,14 +21,14 @@
     {!! $__partial->stickyAttributes($__partial::STICKY_CHECKBOX, $__partial->stickyCheckboxSide(), header: true) !!}
     @if ($__partial->stickyCheckboxSide()) style="{{ $__partial->stickyStyle($__partial::STICKY_CHECKBOX) }}" @endif
     scope="col"
-    @class([theme('table.layout.th'), theme('checkbox.th')])
+    @class([theme('table.layout.th'), theme('table.checkbox.th')])
     wire:key="checkbox-all-{{ $tableName }}"
 >
-    <div class="{{ theme('checkbox.base') }}">
-        <label class="{{ theme('checkbox.label') }}">
+    <div class="{{ theme('table.checkbox.base') }}">
+        <label class="{{ theme('table.checkbox.label') }}">
             <input
                 x-data="pgSelectAll"
-                class="{{ theme('checkbox.input') }}"
+                class="{{ theme('table.checkbox.input') }}"
                 type="checkbox"
                 x-on:change="toggle($event.target.checked)"
             >
