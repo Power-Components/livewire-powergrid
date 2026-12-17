@@ -3,16 +3,20 @@
 namespace PowerComponents\LivewirePowerGrid\Themes;
 
 use Closure;
+use Illuminate\Support\Facades\Log;
 use PowerComponents\LivewirePowerGrid\PowerGridManager;
 use PowerComponents\LivewirePowerGrid\Support\ThemeManager;
 use PowerComponents\LivewirePowerGrid\Themes\Components\ThemeBuilder;
 
+/** @phpstan-consistent-constructor */
 abstract class Theme
 {
+    /** @var array<string, mixed> */
     protected array $tokens = [];
 
     protected ?string $parentTheme = null;
 
+    /** @var array<string, string> */
     protected static array $resolvedViews = [];
 
     public static function make(): static
@@ -20,6 +24,7 @@ abstract class Theme
         return new static();
     }
 
+    /** @return array<string, mixed>|ThemeBuilder */
     abstract public function struct(): array|ThemeBuilder;
 
     public function name(): string
@@ -45,11 +50,13 @@ abstract class Theme
         return true;
     }
 
+    /** @return array<string, string> */
     public function views(): array
     {
         return [];
     }
 
+    /** @param  array<string, mixed>  $overrides */
     public function merge(array $overrides): static
     {
         $this->tokens = array_replace_recursive($this->resolveTokens(), $overrides);
@@ -57,6 +64,7 @@ abstract class Theme
         return $this;
     }
 
+    /** @return array<string, mixed> */
     public function resolveTokens(): array
     {
         if (empty($this->tokens)) {
@@ -67,7 +75,9 @@ abstract class Theme
                 : $struct;
 
             if ($this->parentTheme && $this->parentTheme !== static::class) {
-                $parentTokens = (new $this->parentTheme())->resolveTokens();
+                /** @var Theme $parent */
+                $parent = new $this->parentTheme();
+                $parentTokens = $parent->resolveTokens();
                 $tokens = array_replace_recursive($parentTokens, $tokens);
             }
 
@@ -140,92 +150,150 @@ abstract class Theme
 
     protected function doResolveView(string $alias): string
     {
-        $views = $this->views();
-
-        if (isset($views[$alias])) {
-            return $views[$alias];
+        if (($fromViews = $this->resolveFromViewsMap($alias)) !== null) {
+            return $fromViews;
         }
 
         $tokens = $this->resolveTokens();
         $aliasNormalized = str_replace('-', '_', $alias);
-        $baseView = data_get($tokens, 'base_view');
+        $rawBaseView = data_get($tokens, 'base_view');
+        $baseView = is_string($rawBaseView) && $rawBaseView !== '' ? $rawBaseView : null;
 
-        $tokenView = data_get($tokens, $aliasNormalized);
+        $resolved = $this->resolveFromTokens($alias, $aliasNormalized, $tokens, $baseView)
+            ?? $this->resolveFromBaseView($alias, $aliasNormalized, $baseView)
+            ?? $this->resolveFromParentTheme($alias)
+            ?? $this->resolveFromStructure($alias, $aliasNormalized);
 
-        if (empty($tokenView) || ! is_string($tokenView)) {
-            $path = ! str_contains($aliasNormalized, '.')
-                ? 'view_'.$aliasNormalized
-                : str_replace('.', '.view_', $aliasNormalized);
-
-            $tokenView = data_get($tokens, $path);
+        if ($resolved !== null) {
+            return $resolved;
         }
 
-        if (empty($tokenView) || ! is_string($tokenView)) {
-            $tokenView = data_get($tokens, $aliasNormalized.'.view');
-        }
-
-        if (empty($tokenView) && str_contains($aliasNormalized, 'search')) {
-            $path = str_replace('search', 'search_box', $aliasNormalized).'.view';
-            $tokenView = data_get($tokens, $path);
-        }
-
-        if (empty($tokenView) || ! is_string($tokenView)) {
-            foreach (['header', 'table', 'footer'] as $prefix) {
-                $tokenView = data_get($tokens, $prefix.'.view_'.$aliasNormalized)
-                    ?? data_get($tokens, $prefix.'.'.$aliasNormalized.'.view');
-
-                if (is_string($tokenView) && ! empty($tokenView)) {
-                    break;
-                }
-            }
-        }
-
-        if (is_string($tokenView) && ! empty($tokenView)) {
-            if ($baseView && ! str_contains($tokenView, '::') && ! view()->exists($tokenView)) {
-                $candidate = rtrim($baseView, '.').'.'.str_replace(['_', '/'], '.', $tokenView);
-                if (view()->exists($candidate)) {
-                    return $candidate;
-                }
-            }
-
-            if (! view()->exists($tokenView) && $this->parentTheme && $this->parentTheme !== static::class) {
-                return (new $this->parentTheme())->resolveView($alias);
-            }
-
-            return $tokenView;
-        }
-
-        if ($baseView) {
-            $baseViewPrefix = rtrim($baseView, '.').'.';
-
-            $candidateDots = $baseViewPrefix.$alias;
-            if (view()->exists($candidateDots)) {
-                return $candidateDots;
-            }
-
-            $candidateDashes = $baseViewPrefix.str_replace(['_', '.'], '-', $aliasNormalized);
-            if (view()->exists($candidateDashes)) {
-                return $candidateDashes;
-            }
-        }
-
-        if ($this->parentTheme && $this->parentTheme !== static::class) {
-            return (new $this->parentTheme())->resolveView($alias);
-        }
-
-        $structurePath = 'livewire-powergrid::components.structure.';
-
-        $candidateStructureDots = $structurePath.$alias;
-        if (view()->exists($candidateStructureDots)) {
-            return $candidateStructureDots;
-        }
-
-        $candidateStructureDashes = $structurePath.str_replace(['_', '.'], '-', $aliasNormalized);
-        if (view()->exists($candidateStructureDashes)) {
-            return $candidateStructureDashes;
+        if (config('app.debug')) {
+            Log::debug('PowerGrid: unable to resolve theme view.', [
+                'theme' => static::class,
+                'alias' => $alias,
+            ]);
         }
 
         return '';
+    }
+
+    protected function resolveFromViewsMap(string $alias): ?string
+    {
+        $views = $this->views();
+
+        return isset($views[$alias]) && is_string($views[$alias]) ? $views[$alias] : null;
+    }
+
+    /**
+     * @param  array<string, mixed>  $tokens
+     */
+    protected function resolveFromTokens(string $alias, string $aliasNormalized, array $tokens, ?string $baseView): ?string
+    {
+        $tokenView = $this->lookupTokenView($tokens, $aliasNormalized);
+
+        if ($tokenView === null) {
+            return null;
+        }
+
+        if ($baseView !== null && ! str_contains($tokenView, '::') && ! view()->exists($tokenView)) {
+            $candidate = rtrim($baseView, '.').'.'.str_replace(['_', '/'], '.', $tokenView);
+
+            if (view()->exists($candidate)) {
+                return $candidate;
+            }
+        }
+
+        if (! view()->exists($tokenView)) {
+            $parentResolved = $this->resolveFromParentTheme($alias);
+
+            if ($parentResolved !== null) {
+                return $parentResolved;
+            }
+        }
+
+        return $tokenView;
+    }
+
+    /**
+     * @param  array<string, mixed>  $tokens
+     */
+    protected function lookupTokenView(array $tokens, string $aliasNormalized): ?string
+    {
+        $candidates = [
+            $aliasNormalized,
+            ! str_contains($aliasNormalized, '.')
+                ? 'view_'.$aliasNormalized
+                : str_replace('.', '.view_', $aliasNormalized),
+            $aliasNormalized.'.view',
+        ];
+
+        if (str_contains($aliasNormalized, 'search')) {
+            $candidates[] = str_replace('search', 'search_box', $aliasNormalized).'.view';
+        }
+
+        foreach (['header', 'table', 'footer'] as $prefix) {
+            $candidates[] = $prefix.'.view_'.$aliasNormalized;
+            $candidates[] = $prefix.'.'.$aliasNormalized.'.view';
+        }
+
+        foreach ($candidates as $path) {
+            $value = data_get($tokens, $path);
+
+            if (is_string($value) && $value !== '') {
+                return $value;
+            }
+        }
+
+        return null;
+    }
+
+    protected function resolveFromBaseView(string $alias, string $aliasNormalized, ?string $baseView): ?string
+    {
+        if ($baseView === null) {
+            return null;
+        }
+
+        $baseViewPrefix = rtrim($baseView, '.').'.';
+
+        foreach ([
+            $baseViewPrefix.$alias,
+            $baseViewPrefix.str_replace(['_', '.'], '-', $aliasNormalized),
+        ] as $candidate) {
+            if (view()->exists($candidate)) {
+                return $candidate;
+            }
+        }
+
+        return null;
+    }
+
+    protected function resolveFromParentTheme(string $alias): ?string
+    {
+        if ($this->parentTheme === null || $this->parentTheme === '' || $this->parentTheme === static::class) {
+            return null;
+        }
+
+        /** @var Theme $parent */
+        $parent = new $this->parentTheme();
+
+        return $parent->resolveView($alias);
+    }
+
+    protected function resolveFromStructure(string $alias, string $aliasNormalized): ?string
+    {
+        $structurePath = 'livewire-powergrid::components.structure.';
+
+        foreach ([
+            $structurePath.$alias,
+            $structurePath.str_replace(['_', '.'], '-', $aliasNormalized),
+        ] as $candidate) {
+            if (view()->exists($candidate)) {
+                return $candidate;
+            }
+        }
+
+        return null;
     }
 
     public function get(string $key, string $default = ''): string
@@ -243,28 +311,33 @@ abstract class Theme
             return $default;
         }
 
-        return strval($value);
+        return is_scalar($value) || $value instanceof \Stringable ? (string) $value : $default;
     }
 
     /**
      * Returns theme token method names that this theme class provides.
      * Override in subclasses to add custom token providers.
+     *
+     * @return list<string>
      */
     protected function themeTokenMethods(): array
     {
         return ['layout', 'header', 'table', 'footer', 'cols', 'tabs', 'filter', 'editable', 'toggleable'];
     }
 
+    /** @return array<string, mixed> */
     public function editable(): array
     {
         return [];
     }
 
+    /** @return array<string, mixed> */
     public function filter(): array
     {
         return [];
     }
 
+    /** @return array<string, mixed> */
     public function toggleable(): array
     {
         return [];
