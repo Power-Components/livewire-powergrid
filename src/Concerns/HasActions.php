@@ -6,7 +6,7 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\{Blade, Cache};
 use Illuminate\View\ComponentAttributeBag;
 use PowerComponents\LivewirePowerGrid\PowerGridComponent;
-use PowerComponents\LivewirePowerGrid\Support\Actions\ButtonRenderer;
+use PowerComponents\LivewirePowerGrid\Support\Actions\{ButtonRenderer, ResolvedActionRule};
 use PowerComponents\Turbine\Button;
 
 trait HasActions
@@ -58,63 +58,20 @@ trait HasActions
 
         $this->resolvePlugins();
 
-        $closure = function ($row, $loop) {
+        $defaultShowToggleDetail = (bool) data_get($this->setUp, 'detail.showCollapseIcon');
+
+        $closure = function ($row, $loop) use ($defaultShowToggleDetail) {
             /** @var list<array<string, mixed>> $rules */
             $rules = $this->actionRulesForRow($row);
 
             return collect($rules)
-                ->transform(function ($rule) use ($row, $loop) {
-                    $closureWhen = data_get($rule, 'rule.when');
-                    $closureLoop = data_get($rule, 'rule.loop');
-                    $attributes = data_get($rule, 'rule.setAttribute');
-
-                    $apply = is_callable($closureWhen) ? $closureWhen($row) : false;
-                    $applyLoop = is_callable($closureLoop) ? $closureLoop($loop) : false;
-
-                    if (is_array($attributes) && isset($attributes['attribute']) && isset($attributes['value'])) {
-                        /** @var string $attributeKey */
-                        $attributeKey = $attributes['attribute'];
-                        $attributes = [
-                            $attributeKey => $attributes['value'],
-                        ];
-                    }
-
-                    $showToggleDetail = $apply && data_get($rule, 'rule.toggleDetailVisibility')
-                        ? data_get($rule, 'rule.toggleDetailVisibility') === 'show'
-                        : (bool) data_get($this->setUp, 'detail.showCollapseIcon');
-
-                    $disabled = $apply && (bool) data_get($rule, 'rule.disable');
-                    $hide = $apply && (bool) data_get($rule, 'rule.hide');
-                    $detailView = (array) data_get($rule, 'rule.detailView', []);
-
-                    // Collect plugin rule modifiers dynamically
-                    $pluginModifiers = [];
-                    foreach ($this->plugins as $plugin) {
-                        $pluginModifiers = array_merge($pluginModifiers, $plugin->processRuleModifiers((array) $rule, $apply));
-                    }
-
-                    if ($apply || $applyLoop) {
-                        /** @var string $forAction */
-                        $forAction = data_get($rule, 'forAction');
-
-                        return [
-                            'forAction' => $forAction,
-                            'apply' => (bool) $apply,
-                            'applyLoop' => (bool) $applyLoop,
-                            'attributes' => $attributes,
-                            'disable' => $disabled,
-                            'hide' => $hide,
-                            'toggleDetailView' => theme_view($showToggleDetail ? 'toggle-detail' : 'no-toggle-detail'),
-                            ...$pluginModifiers,
-                            ...$detailView,
-                        ];
-                    }
-
-                    return [
-                        ...$pluginModifiers,
-                        'toggleDetailView' => theme_view($showToggleDetail ? 'toggle-detail' : 'no-toggle-detail'),
-                    ];
-                })
+                ->map(fn (mixed $rule): array => ResolvedActionRule::fromRowRule(
+                    $rule,
+                    $row,
+                    $loop,
+                    $defaultShowToggleDetail,
+                    $this->plugins,
+                )->toRowArray())
                 ->toArray();
         };
 

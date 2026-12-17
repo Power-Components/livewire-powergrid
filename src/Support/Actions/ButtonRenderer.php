@@ -15,67 +15,17 @@ final class ButtonRenderer
      */
     public static function resolve(Button $button, object $row, array $rules): array
     {
-        $can = $button->can instanceof \Closure
-            ? ($button->can)($row)
-            : $button->can;
-
-        if (! $can) {
+        if (! self::isAllowed($button, $row)) {
             return ['hidden' => true, 'replaceHtml' => ''];
         }
 
-        if (! empty($button->view)) {
-            return [
-                'hidden' => false,
-                'replaceHtml' => view($button->view, ['action' => $button, 'row' => $row])->render(),
-            ];
+        if (($customView = self::resolveView($button, $row)) !== null) {
+            return $customView;
         }
 
-        $attributes = $button->attributes;
-        $slot = $button->slot;
-        $replaceHtml = '';
-        $hidden = false;
+        $resolved = self::applyRules($button, $rules);
 
-        foreach ($rules as $rule) {
-            $forAction = $rule['action'] ?? null;
-
-            $matches = is_array($forAction)
-                ? in_array($button->action, $forAction, strict: true)
-                : $forAction === $button->action;
-
-            if (! ($rule['apply'] ?? false) || ! $matches) {
-                continue;
-            }
-
-            if (data_get($rule, 'rule.hide')) {
-                $hidden = true;
-                break;
-            }
-
-            if (! empty($rule['replaceHtml'])) {
-                $replaceHtml = $rule['replaceHtml'];
-            }
-
-            $setAttr = data_get($rule, 'rule.setAttribute');
-
-            if (is_array($setAttr) && ! empty($setAttr)) {
-                /** @var array<string, mixed>|array<int, array<string, mixed>> $setAttr */
-                $entries = isset($setAttr['attribute']) ? [$setAttr] : $setAttr;
-
-                foreach ($entries as $entry) {
-                    if (is_array($entry) && isset($entry['attribute'], $entry['value'])) {
-                        /** @var string $attributeKey */
-                        $attributeKey = $entry['attribute'];
-                        $attributes[$attributeKey] = $entry['value'];
-                    }
-                }
-            }
-
-            if ($slotOverride = data_get($rule, 'rule.slot')) {
-                $slot = $slotOverride;
-            }
-        }
-
-        if ($hidden) {
+        if ($resolved['hidden']) {
             return ['hidden' => true, 'replaceHtml' => ''];
         }
 
@@ -83,11 +33,88 @@ final class ButtonRenderer
             'hidden' => false,
             'action' => $button->action,
             'tag' => $button->tag ?? 'button',
-            'slot' => $slot,
-            'iconHtml' => ! empty($button->icon) ? IconRenderer::render($button->icon, $button->iconAttributes) : '',
+            'slot' => $resolved['slot'],
+            'iconHtml' => self::renderIcon($button),
+            'attributes' => $resolved['attributes'],
+            'replaceHtml' => $resolved['replaceHtml'],
+        ];
+    }
+
+    private static function isAllowed(Button $button, object $row): bool
+    {
+        $can = $button->can instanceof \Closure
+            ? ($button->can)($row)
+            : $button->can;
+
+        return (bool) $can;
+    }
+
+    /**
+     * @return array{hidden: false, replaceHtml: string}|null
+     *
+     * @throws \Throwable
+     */
+    private static function resolveView(Button $button, object $row): ?array
+    {
+        if (empty($button->view)) {
+            return null;
+        }
+
+        return [
+            'hidden' => false,
+            'replaceHtml' => view($button->view, ['action' => $button, 'row' => $row])->render(),
+        ];
+    }
+
+    /**
+     * @param  array<int, array<string, mixed>>  $rules
+     * @return array{hidden: bool, attributes: array<array-key, mixed>, slot: mixed, replaceHtml: string}
+     */
+    private static function applyRules(Button $button, array $rules): array
+    {
+        $attributes = $button->attributes;
+        $slot = $button->slot;
+        $replaceHtml = '';
+        $hidden = false;
+
+        foreach ($rules as $ruleData) {
+            $rule = ResolvedActionRule::fromActionRule($ruleData);
+
+            if (! $rule->apply || ! $rule->matchesAction($button->action)) {
+                continue;
+            }
+
+            if ($rule->hide) {
+                $hidden = true;
+                break;
+            }
+
+            if ($rule->replaceHtml !== null) {
+                $replaceHtml = $rule->replaceHtml;
+            }
+
+            foreach ($rule->attributes as $attributeKey => $value) {
+                $attributes[$attributeKey] = $value;
+            }
+
+            if ($rule->slot !== null) {
+                $slot = $rule->slot;
+            }
+        }
+
+        return [
+            'hidden' => $hidden,
             'attributes' => $attributes,
+            'slot' => $slot,
             'replaceHtml' => $replaceHtml,
         ];
+    }
+
+    private static function renderIcon(Button $button): string
+    {
+        return ! empty($button->icon)
+            ? IconRenderer::render($button->icon, $button->iconAttributes)
+            : '';
     }
 
     /**
