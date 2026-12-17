@@ -101,7 +101,7 @@ final readonly class CellRenderer
             .$this->component->renderActions($row).'</div></div></div>';
     }
 
-    private function renderContentCell(ColumnViewModel $column, object $row, int $rowIndex): string
+    public function renderContentCell(ColumnViewModel $column, object $row, int $rowIndex): string
     {
         $rawContent = $row->{$column->field} ?? '';
 

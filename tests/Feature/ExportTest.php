@@ -1,10 +1,13 @@
 <?php
 
 use Livewire\Livewire;
+use OpenSpout\Reader\CSV\Reader as CsvReader;
+use OpenSpout\Reader\XLSX\Reader as XlsxReader;
 use PowerComponents\LivewirePowerGrid\{Column, PowerGridComponent, PowerGridFields};
 use PowerComponents\LivewirePowerGrid\Facades\{Filter, PowerGrid};
 use PowerComponents\LivewirePowerGrid\Plugins\Export\Contracts\ExportInterface;
 use PowerComponents\LivewirePowerGrid\Plugins\Export\Export;
+use PowerComponents\LivewirePowerGrid\Plugins\Export\OpenSpout\v5\{ExportToCsv, ExportToXLS};
 use PowerComponents\LivewirePowerGrid\Tests\Concerns\Models\Dish;
 use PowerComponents\Turbine\Components\SetUp\Exportable;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
@@ -263,3 +266,87 @@ it('uses the exporter mapped in config for synchronous exports', function () {
 
     expect($exporter::$exportedNames)->toBe(['Pastel de Nata']);
 });
+
+it('neutralizes spreadsheet formula injection payloads including leading whitespace in csv and xls', function () {
+    $columns = [
+        Column::make('ID', 'id'),
+        Column::make('Payload', 'payload'),
+    ];
+
+    $payloads = [
+        '=HYPERLINK("https://example.com","click")',
+        '+1+1',
+        '-1+1',
+        '@SUM(1+1)',
+        "\t=SUM(1+1)",
+        "\r=SUM(1+1)",
+        ' =HYPERLINK("https://example.com","click")',
+    ];
+
+    $rows = [];
+    foreach ($payloads as $index => $payload) {
+        $rows[] = ['id' => $index + 1, 'payload' => $payload];
+    }
+    $rows[] = ['id' => count($payloads) + 1, 'payload' => 'Pastel de Nata'];
+
+    $csvBase = 'test-export-formula-'.uniqid();
+    $xlsBase = 'test-export-formula-'.uniqid();
+    $csvPath = storage_path($csvBase.'.csv');
+    $xlsPath = storage_path($xlsBase.'.xlsx');
+
+    try {
+        (new ExportToCsv())
+            ->fileName($csvBase)
+            ->setData($columns, $rows)
+            ->build([]);
+
+        $csvRows = [];
+        $csvReader = new CsvReader();
+        $csvReader->open($csvPath);
+        foreach ($csvReader->getSheetIterator() as $sheet) {
+            foreach ($sheet->getRowIterator() as $row) {
+                $csvRows[] = $row->toArray();
+            }
+        }
+        $csvReader->close();
+
+        expect($csvRows[0])->toBe(['ID', 'Payload']);
+
+        foreach ($payloads as $index => $payload) {
+            expect($csvRows[$index + 1][1])->toBe("'".$payload);
+        }
+
+        expect($csvRows[count($payloads) + 1][1])->toBe('Pastel de Nata');
+
+        (new ExportToXLS())
+            ->fileName($xlsBase)
+            ->setData($columns, $rows)
+            ->build([]);
+
+        $xlsRows = [];
+        $xlsxReader = new XlsxReader();
+        $xlsxReader->open($xlsPath);
+        foreach ($xlsxReader->getSheetIterator() as $sheet) {
+            foreach ($sheet->getRowIterator() as $row) {
+                $xlsRows[] = $row->toArray();
+            }
+        }
+        $xlsxReader->close();
+
+        expect($xlsRows[0])->toBe(['ID', 'Payload']);
+
+        foreach ($payloads as $index => $payload) {
+            $cellValue = (string) $xlsRows[$index + 1][1];
+            expect($cellValue)->toStartWith("'");
+
+            if (! str_contains($payload, "\r")) {
+                expect($cellValue)->toBe("'".$payload);
+            }
+        }
+
+        expect($xlsRows[count($payloads) + 1][1])->toBe('Pastel de Nata');
+    } finally {
+        @unlink($csvPath);
+        @unlink($xlsPath);
+    }
+})->requiresOpenSpout();
