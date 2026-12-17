@@ -2,7 +2,7 @@
 
 namespace PowerComponents\LivewirePowerGrid\Lite\Traits;
 
-use PowerComponents\Turbine\DataSource\Support\Sql;
+use PowerComponents\Turbine\Turbine;
 
 /** @phpstan-ignore trait.unused */
 trait WithSorting
@@ -23,7 +23,7 @@ trait WithSorting
             return;
         }
 
-        $direction = Sql::sanitizeSortDirection($direction);
+        $direction = Turbine::sanitizeSortDirection($direction);
 
         if ($this->multiSort) {
             $this->sortByMultiple($field);
@@ -59,13 +59,13 @@ trait WithSorting
             $this->sortField = '';
         }
 
-        $this->sortDirection = Sql::sanitizeSortDirection($this->sortDirection);
+        $this->sortDirection = Turbine::sanitizeSortDirection($this->sortDirection);
 
         $sortArray = [];
 
         foreach ($this->sortArray as $field => $direction) {
             if (is_string($field) && $this->isSortableField($field)) {
-                $sortArray[$field] = Sql::sanitizeSortDirection(is_string($direction) ? $direction : null);
+                $sortArray[$field] = Turbine::sanitizeSortDirection(is_string($direction) ? $direction : null);
             }
         }
 

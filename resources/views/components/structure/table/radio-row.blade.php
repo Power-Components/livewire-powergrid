@@ -1,6 +1,6 @@
 @php
     $inputAttributes = new \Illuminate\View\ComponentAttributeBag([
-        'class' => theme('radio.input'),
+        'class' => theme('table.radio.input'),
     ]);
 
     $rules = collect($row->__turbine_rules)
@@ -22,16 +22,16 @@
 @if ($hide)
     <td
         wire:key="radio-row-hide-{{ $attribute }}"
-        class="{{ theme('radio.th') }}"
+        class="{{ theme('table.radio.th') }}"
     >
     </td>
 @elseif($disable)
     <td
         wire:key="radio-row-disable-{{ $attribute }}"
-        class="{{ theme('radio.th') }}"
+        class="{{ theme('table.radio.th') }}"
     >
-        <div class="{{ theme('radio.base') }}">
-            <label class="{{ theme('radio.label') }}">
+        <div class="{{ theme('table.radio.base') }}">
+            <label class="{{ theme('table.radio.label') }}">
                 <input
                     {{ $inputAttributes }}
                     disabled
@@ -43,10 +43,10 @@
 @else
     <td
         wire:key="radio-row-{{ $attribute }}"
-        class="{{ theme('radio.th') }}"
+        class="{{ theme('table.radio.th') }}"
     >
-        <div class="{{ theme('radio.base') }}">
-            <label class="{{ theme('radio.label') }}">
+        <div class="{{ theme('table.radio.base') }}">
+            <label class="{{ theme('table.radio.label') }}">
                 <input
                     type="radio"
                     {{ $inputAttributes }}

@@ -2,7 +2,7 @@
 
 namespace PowerComponents\LivewirePowerGrid\Support;
 
-use PowerComponents\Turbine\Support\FilterBag;
+use PowerComponents\Turbine\Turbine;
 
 final class FilterKey
 {
@@ -15,7 +15,7 @@ final class FilterKey
 
     public static function modelKey(string $column, ?string $field = null): string
     {
-        $key = FilterBag::bagKey($column, $field);
+        $key = Turbine::filterBagKey($column, $field);
 
         return str_contains($key, '.') ? self::encode($key) : $key;
     }

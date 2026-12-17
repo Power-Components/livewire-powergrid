@@ -3,7 +3,8 @@
 use Illuminate\Auth\GenericUser;
 use Illuminate\Support\Facades\{Cache, Cookie};
 use Livewire\Features\SupportTesting\Testable;
-use PowerComponents\LivewirePowerGrid\Facades\Filter;
+use Livewire\Livewire;
+use PowerComponents\LivewirePowerGrid\Facades\{Filter, PowerGrid};
 use PowerComponents\LivewirePowerGrid\PowerGridComponent;
 use PowerComponents\LivewirePowerGrid\Tests\Concerns\Components\DishTableBase;
 use PowerComponents\LivewirePowerGrid\Themes\Tailwind;
@@ -146,3 +147,117 @@ it('scopes the cache persist key per user', function (string $componentString, s
 
     expect(livewire($componentString)->call('setTestThemeClass', $theme)->get('filters'))->toBe([]);
 })->with($params);
+
+it('saves and restores columns, column order, and column widths across drivers', function (string $driver) {
+    config()->set('livewire-powergrid.persist_driver', $driver);
+
+    if ($driver === 'cache') {
+        $this->actingAs(new GenericUser(['id' => 7]));
+    }
+
+    $grid = new class() extends DishTableBase
+    {
+        public string $tableName = 'testing-persist-columns-grid';
+
+        public function setUp(): array
+        {
+            $this->persist(['columns']);
+            $this->resizableColumns();
+
+            return parent::setUp();
+        }
+    };
+
+    $first = livewire($grid::class)
+        ->call('applyColumns', [
+            ['field' => 'category_name', 'hidden' => true],
+            ['field' => 'name', 'hidden' => false],
+            ['field' => 'id', 'hidden' => false],
+        ])
+        ->call('resizeColumn', 'name', 240);
+
+    $key = $driver === 'cache' ? 'pg7:testing-persist-columns-grid-u7' : 'pg7:testing-persist-columns-grid';
+
+    if ($driver === 'cookies') {
+        $cookie = Cookie::queued($key);
+        expect($cookie)->not->toBeNull();
+        $restored = Livewire::withCookies([$key => $cookie->getValue()])->test($grid::class);
+    } else {
+        $restored = livewire($grid::class);
+    }
+
+    /** @var PowerGridComponent $instance */
+    $instance = $restored->instance();
+
+    $fields = array_values(array_map(fn ($col) => data_get($col, 'field'), $instance->columns));
+    $categoryCol = collect($instance->columns)->first(fn ($col) => data_get($col, 'field') === 'category_name');
+
+    expect($fields)->toBe(['category_name', 'name', 'id', ''])
+        ->and(data_get($categoryCol, 'hidden'))->toBeTrue()
+        ->and($instance->columnWidths)->toBe(['name' => 240]);
+})->with(['cookies', 'session', 'cache']);
+
+it('saves and restores filters with pills, filter builder, and sorting across drivers', function (string $driver) {
+    config()->set('livewire-powergrid.persist_driver', $driver);
+
+    if ($driver === 'cache') {
+        $this->actingAs(new GenericUser(['id' => 8]));
+    }
+
+    $grid = new class() extends DishTableBase
+    {
+        public string $tableName = 'testing-persist-all-grid';
+
+        public function setUp(): array
+        {
+            $this->persist(['columns', 'filters', 'sorting']);
+
+            return array_merge(parent::setUp(), [
+                PowerGrid::filterBuilder()->persist(),
+            ]);
+        }
+
+        public function filters(): array
+        {
+            return [
+                Filter::inputText('name'),
+            ];
+        }
+    };
+
+    livewire($grid::class)
+        ->call('putFilterRecord', 'name', 'input_text', 'Pastel', 'contains', 'Dish Name')
+        ->call('commitFilters')
+        ->call('applyFilterBuilder', [
+            'match' => 'and',
+            'rows' => [
+                ['column' => 'name', 'operator' => 'contains', 'value' => 'Nata', 'boolean' => 'and'],
+            ],
+        ])
+        ->call('sortBy', 'name');
+
+    $key = $driver === 'cache' ? 'pg7:testing-persist-all-grid-u8' : 'pg7:testing-persist-all-grid';
+
+    if ($driver === 'cookies') {
+        $cookie = Cookie::queued($key);
+        expect($cookie)->not->toBeNull();
+        $restored = Livewire::withCookies([$key => $cookie->getValue()])->test($grid::class);
+    } else {
+        $restored = livewire($grid::class);
+    }
+
+    /** @var PowerGridComponent $instance */
+    $instance = $restored->instance();
+
+    expect($instance->filters['name'] ?? null)->toMatchArray([
+        'type' => 'input_text',
+        'value' => 'Pastel',
+        'op' => 'contains',
+        'label' => 'Dish Name',
+    ])
+        ->and($instance->enabledFilters)->not->toBeEmpty()
+        ->and($instance->enabledFilters[0]['label'] ?? null)->toBe('Dish Name')
+        ->and($instance->filterBuilder['rows'][0]['value'] ?? null)->toBe('Nata')
+        ->and($instance->sortField)->toBe('name')
+        ->and($instance->sortDirection)->toBe('asc');
+})->with(['cookies', 'session', 'cache']);

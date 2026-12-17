@@ -4,9 +4,8 @@ namespace PowerComponents\LivewirePowerGrid\Concerns;
 
 use Illuminate\Http\{JsonResponse, Request};
 use PowerComponents\LivewirePowerGrid\Support\Actions\ActionsResolver;
-use PowerComponents\Turbine\DataSource\Support\Sql;
-use PowerComponents\Turbine\Response;
 use PowerComponents\Turbine\Response\GridResponse;
+use PowerComponents\Turbine\{Response, Turbine};
 
 trait RespondsWithData
 {
@@ -49,7 +48,7 @@ trait RespondsWithData
         $sortDirection = $payload['sortDirection'] ?? null;
 
         if (is_scalar($sortDirection)) {
-            $this->sortDirection = Sql::sanitizeSortDirection((string) $sortDirection);
+            $this->sortDirection = Turbine::sanitizeSortDirection((string) $sortDirection);
         }
 
         $rawFilters = $payload['filters'] ?? null;

@@ -4,7 +4,7 @@ namespace PowerComponents\LivewirePowerGrid\Concerns;
 
 use Exception;
 use PowerComponents\Turbine\Concerns\State\ResolvesGridSorting;
-use PowerComponents\Turbine\DataSource\Support\Sql;
+use PowerComponents\Turbine\Turbine;
 
 trait Sorting
 {
@@ -36,7 +36,7 @@ trait Sorting
         if ($this->multiSort) {
             $this->sortByArray($field);
         } else {
-            $this->sortDirection = $this->sortField === $field ? $this->reverseSort() : Sql::sanitizeSortDirection($direction);
+            $this->sortDirection = $this->sortField === $field ? $this->reverseSort() : Turbine::sanitizeSortDirection($direction);
 
             $this->sortField = $field;
         }
@@ -139,6 +139,6 @@ trait Sorting
 
     public function updatedSortDirection(): void
     {
-        $this->sortDirection = Sql::sanitizeSortDirection($this->sortDirection);
+        $this->sortDirection = Turbine::sanitizeSortDirection($this->sortDirection);
     }
 }
