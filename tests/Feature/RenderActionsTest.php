@@ -796,3 +796,93 @@ describe('renderActions – TestActions data layer', function () {
             ->assertOk();
     });
 });
+
+describe('renderActions – rule disable & row rules', function () {
+    it('disables a button only for rows matching Rule::button()->disable()', function () {
+        $component = new class() extends PowerGridComponent
+        {
+            public string $tableName = 'rule-disable-action';
+
+            public function datasource()
+            {
+                return collect([
+                    ['id' => 1, 'name' => 'Alpha', 'locked' => false],
+                    ['id' => 2, 'name' => 'Beta', 'locked' => true],
+                ]);
+            }
+
+            public function fields(): PowerGridFields
+            {
+                return PowerGrid::fields()->add('id')->add('name')->add('locked');
+            }
+
+            public function columns(): array
+            {
+                return [Column::make('Id', 'id'), Column::make('Name', 'name'), Column::action('Actions')];
+            }
+
+            public function actions($row): array
+            {
+                return [Button::add('edit')->slot('Edit')];
+            }
+
+            public function actionRules($row): array
+            {
+                return [
+                    Rule::button('edit')->when(fn ($row) => (bool) data_get($row, 'locked'))->disable(),
+                ];
+            }
+        };
+
+        $html = Livewire::test($component::class)->html();
+
+        expect(substr_count($html, 'disabled="disabled"'))->toBe(1);
+    });
+
+    it('applies row attributes, classes, and loop rules to <tr> elements', function () {
+        $component = new class() extends PowerGridComponent
+        {
+            public string $tableName = 'rule-rows-attrs';
+
+            public function datasource()
+            {
+                return collect([
+                    ['id' => 1, 'name' => 'Alpha', 'highlight' => true],
+                    ['id' => 2, 'name' => 'Beta', 'highlight' => false],
+                ]);
+            }
+
+            public function fields(): PowerGridFields
+            {
+                return PowerGrid::fields()->add('id')->add('name')->add('highlight');
+            }
+
+            public function columns(): array
+            {
+                return [Column::make('Id', 'id'), Column::make('Name', 'name')];
+            }
+
+            public function actionRules($row): array
+            {
+                return [
+                    Rule::rows()
+                        ->when(fn ($row) => (bool) data_get($row, 'highlight'))
+                        ->setAttribute('class', 'bg-amber-100'),
+                    Rule::rows()
+                        ->when(fn ($row) => (bool) data_get($row, 'highlight'))
+                        ->setAttribute('data-highlighted', 'yes'),
+                    Rule::rows()
+                        ->loop(fn ($loop) => $loop->index === 1)
+                        ->setAttribute('class', 'second-row'),
+                ];
+            }
+        };
+
+        $html = Livewire::test($component::class)->html();
+
+        expect($html)
+            ->toContain('bg-amber-100')
+            ->toContain('data-highlighted="yes"')
+            ->toContain('second-row');
+    });
+});

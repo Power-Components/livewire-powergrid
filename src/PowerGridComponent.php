@@ -15,6 +15,7 @@ use Livewire\Attributes\Computed;
 use Livewire\{Component, WithPagination};
 use PowerComponents\LivewirePowerGrid\Exceptions\TableNameCannotCalledDefault;
 use PowerComponents\LivewirePowerGrid\Plugins\PluginBase;
+use PowerComponents\LivewirePowerGrid\Support\Actions\ResolvedActionRule;
 use PowerComponents\LivewirePowerGrid\Support\{CellRenderer, ColumnViewModel, RowRenderer, ThemeManager};
 use PowerComponents\LivewirePowerGrid\Themes\Theme;
 use PowerComponents\Turbine\Column;
@@ -203,51 +204,53 @@ class PowerGridComponent extends Component implements Context
         $ruleClasses = [];
         $extra = [];
 
-        foreach ($rules as $rule) {
-            if (! (data_get($rule, 'applyLoop') || data_get($rule, 'apply'))) {
+        foreach ($rules as $ruleData) {
+            $rule = ResolvedActionRule::fromRowArray($ruleData);
+
+            if (! $rule->appliesToRow() || $rule->forAction !== RuleManager::TYPE_ROWS) {
                 continue;
             }
 
-            if (data_get($rule, 'forAction') !== RuleManager::TYPE_ROWS) {
-                continue;
-            }
-
-            $ruleAttributes = data_get($rule, 'attributes');
-
-            if (! is_array($ruleAttributes)) {
-                continue;
-            }
-
-            foreach ($ruleAttributes as $key => $value) {
-                if (is_array($value) && isset($value['key'], $value['value']) && is_scalar($value['key']) && is_scalar($value['value'])) {
-                    $nestedKey = (string) $value['key'];
-                    $extra[$nestedKey] ??= (string) $value['value'];
-
-                    continue;
-                }
-
-                if (! is_scalar($value)) {
-                    continue;
-                }
-
-                $value = (string) $value;
-
-                if ($key === 'class') {
-                    $ruleClasses[] = $value;
-
-                    continue;
-                }
-
-                $extra[$key] = isset($extra[$key])
-                    ? $extra[$key].' '.$value
-                    : $value;
-            }
+            $this->collectRowRuleAttributes($rule, $ruleClasses, $extra);
         }
 
         return $attributes->merge(
             array_merge($extra, ['class' => implode(' ', $ruleClasses)]),
             escape: false,
         );
+    }
+
+    /**
+     * @param  list<string>  $ruleClasses
+     * @param  array<string, string>  $extra
+     */
+    private function collectRowRuleAttributes(ResolvedActionRule $rule, array &$ruleClasses, array &$extra): void
+    {
+        foreach ($rule->attributes as $key => $value) {
+            if (is_array($value) && isset($value['key'], $value['value']) && is_scalar($value['key']) && is_scalar($value['value'])) {
+                $nestedKey = (string) $value['key'];
+                $extra[$nestedKey] ??= (string) $value['value'];
+
+                continue;
+            }
+
+            if (! is_scalar($value)) {
+                continue;
+            }
+
+            $value = (string) $value;
+
+            if ($key === 'class') {
+                $ruleClasses[] = $value;
+
+                continue;
+            }
+
+            $key = (string) $key;
+            $extra[$key] = isset($extra[$key])
+                ? $extra[$key].' '.$value
+                : $value;
+        }
     }
 
     public function renderPluginZone(string $zone): string
