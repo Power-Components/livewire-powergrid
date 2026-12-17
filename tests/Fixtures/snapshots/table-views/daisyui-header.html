@@ -1,0 +1,36 @@
+<thead wire:partial="pg-thead-snapshot-header-grid" wire:key="thead-snapshot-header-grid" class="pg-thead bg-base-100">
+<tr class="hover:bg-base-300 hover:bg-transparent">
+<!--[if BLOCK]><![endif]-->
+<!--[if BLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]-->
+<!--[if BLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]-->
+<!--[if BLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]-->
+<!--[if BLOCK]><![endif]-->
+<th scope="col" class=" " wire:key="checkbox-all-snapshot-header-grid">
+<div class="">
+<label class="">
+<input x-data="pgSelectAll" class="checkbox" type="checkbox" x-on:change="toggle($event.target.checked)">
+</label>
+</div>
+</th>
+<!--[if ENDBLOCK]><![endif]-->
+<!--[if BLOCK]><![endif]--><th wire:key="cols-name-snapshot-header-grid" x-data data-column="name" x-multisort-shift-click="LIVEWIRE_ID" wire:click="sortBy('name')" class="" style="cursor:pointer; width: max-content !important;">
+<div class="flex items-center gap-1 justify-start text-left">
+<span data-value>Name</span>
+<!--[if BLOCK]><![endif]-->
+<!--[if BLOCK]><![endif]--> @blaze(fold: true, memo: true) <svg width="16" height="16" fill="none" viewbox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+<path stroke-linecap="round" stroke-linejoin="round" d="M8.25 15 12 18.75 15.75 15m-7.5-6L12 5.25 15.75 9"></path>
+</svg>
+<!--[if ENDBLOCK]><![endif]-->
+<!--[if ENDBLOCK]><![endif]-->
+</div>
+<!--[if BLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]--></th>
+<th wire:key="cols--snapshot-header-grid" x-data data-column="actions" class="text-end " style="width: max-content !important;">
+<div class="flex items-center gap-1 justify-start text-left">
+<span data-value>Action</span>
+<!--[if BLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]-->
+</div>
+<!--[if BLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]--></th>
+<!--[if ENDBLOCK]><![endif]-->
+<!--[if BLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]-->
+<!--[if ENDBLOCK]><![endif]--></tr>
+</thead>
