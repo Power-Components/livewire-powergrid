@@ -6,68 +6,45 @@
     'dataField' => null,
     '__partial' => null,
 ])
-@use('PowerComponents\LivewirePowerGrid\Support\ColumnViewModel')
-@use('PowerComponents\Turbine\Components\SetUp\Responsive')
+@use('PowerComponents\LivewirePowerGrid\Support\ViewModels\ColHeaderViewModel')
 @php
     $__partial = $__partial ?? $this;
     $setUp = $__partial->setUp;
     $tableName = $__partial->tableName;
-    $multiSort = $__partial->multiSort;
-    $sortArray = $__partial->sortArray;
-    $sortField = $__partial->sortField;
-    $sortDirection = $__partial->sortDirection;
     $headerColumns = $column !== null
         ? [$column]
         : ($columns ?? $__partial->columns);
 @endphp
 @foreach ($headerColumns as $column)
-@php
-    $field = data_get($column, 'dataField', data_get($column, 'field'));
-
-    $sortKey = data_get($column, 'field') ?: $field;
-
-    $isFixedOnResponsive = isset($setUp['responsive'])
-        && Responsive::isColumnFixed($column, (array) data_get($setUp, 'responsive.fixedColumns', []));
-
-    $sortOrder = isset($setUp['responsive'])
-        ? Responsive::columnSortOrder($column, (array) data_get($setUp, 'responsive.sortOrder', []))
-        : null;
-
-    $alignClasses = ColumnViewModel::alignmentClasses(data_get($column, 'align'));
-
-    $stickyKey = $__partial->stickyKey($column);
-    $stickyStyle = $__partial->stickyStyle($stickyKey);
-    $resizable = $__partial->canResizeColumn($column);
-@endphp
-<th wire:key="cols-{{ $field }}-{{ $tableName }}"
+@php($col = ColHeaderViewModel::forColumn($column, $__partial, $setUp))
+<th wire:key="cols-{{ $col->field }}-{{ $tableName }}"
     x-data
-    data-column="{{ data_get($column, 'isAction') ? 'actions' : $field }}"
-    @if ($sortOrder) sort_order="{{ $sortOrder }}" @endif
-    @if ($isFixedOnResponsive) fixed @endif
-    {!! $__partial->stickyAttributes($stickyKey, $__partial->stickySide($column), header: true) !!}
-    @if (data_get($column, 'enableSort')) x-multisort-shift-click="{{ $__partial->getId() }}"
-    wire:click="sortBy({!! js_literal($sortKey) !!})" @endif
+    data-column="{{ $col->dataColumn }}"
+    @if ($col->sortOrder) sort_order="{{ $col->sortOrder }}" @endif
+    @if ($col->isFixedOnResponsive) fixed @endif
+    {!! $col->stickyAttributes !!}
+    @if ($col->enableSort) x-multisort-shift-click="{{ $__partial->getId() }}"
+    wire:click="sortBy({!! js_literal($col->sortKey) !!})" @endif
     @class([
-        (data_get($column, 'isAction') ? (theme('table.layout.th_actions') ?: theme('table.layout.th')) : theme('table.layout.th')) => true,
-        data_get($column, 'headerClass') => true,
+        ($col->isAction ? (theme('table.layout.th_actions') ?: theme('table.layout.th')) : theme('table.layout.th')) => true,
+        $col->headerClass => true,
     ])
     @style([
-        'display:none' => data_get($column, 'hidden') === true,
-        'cursor:pointer' => data_get($column, 'enableSort'),
-        data_get($column, 'headerStyle') => filled(data_get($column, 'headerStyle')),
+        'display:none' => $col->hidden,
+        'cursor:pointer' => $col->enableSort,
+        $col->headerStyle => filled($col->headerStyle),
         'width: max-content !important',
-        $stickyStyle => $stickyStyle !== '',
-        'position:relative' => $resizable && $__partial->stickySide($column) === null,
+        $col->stickyStyle => $col->stickyStyle !== '',
+        'position:relative' => $col->resizable && $col->stickySideIsNull,
     ])
 >
-    <div @class([theme('cols.div'), $alignClasses])>
-        <span data-value>{!! data_get($column, 'title') !!}</span>
+    <div @class([theme('cols.div'), $col->alignClasses])>
+        <span data-value>{!! $col->title !!}</span>
 
-        @if (data_get($column, 'enableSort'))
-            @php $sortIcon = $__partial->sortIconComponent($sortKey); @endphp
-            @if ($sortIcon === 'chevron-up')
+        @if ($col->enableSort)
+            @if ($col->sortIcon === 'chevron-up')
                 <x-livewire-powergrid::icons.chevron-up width="16" height="16" />
-            @elseif ($sortIcon === 'chevron-down')
+            @elseif ($col->sortIcon === 'chevron-down')
                 <x-livewire-powergrid::icons.chevron-down width="16" height="16" />
             @else
                 <x-livewire-powergrid::icons.chevron-up-down width="16" height="16" />
@@ -75,7 +52,7 @@
         @endif
     </div>
 
-    @if ($resizable)
+    @if ($col->resizable)
         @include(theme_view('table.resize-handle'), ['column' => $column, '__partial' => $__partial])
     @endif
 </th>

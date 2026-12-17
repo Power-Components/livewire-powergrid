@@ -6,42 +6,17 @@
 ])
 <div>
     @php
-        $fieldClassName = data_get($filter, 'className');
-
-        $field = strval(data_get($filter, 'field'));
-        $title = strval(data_get($column, 'title'));
-        $operators = (array) data_get($filter, 'operators', []);
-        $placeholder = strval(data_get($filter, 'placeholder'));
-        $componentAttributes = (array) data_get($filter, 'attributes', []);
-
-        $inputTextOptions = $fieldClassName::getInputTextOperators();
-        $inputTextOptions = count($operators) > 0 ? $operators : $inputTextOptions;
-        $showSelectOptions = !(count($inputTextOptions) === 1 && in_array('contains', $inputTextOptions));
-
-        $defaultPlaceholder = data_get($column, 'placeholder') ?: data_get($column, 'title');
-        $overridePlaceholder = $placeholder ?: $defaultPlaceholder;
-
-        unset($filter['placeholder']);
-
-        $selectClasses = theme('filter.input_text.select');
-        $inputClasses = theme('filter.input_text.input');
-
-        $params = array_merge(
-            [
-                'showSelectOptions' => $showSelectOptions,
-                'placeholder' => ($placeholder = $componentAttributes['placeholder'] ?? $overridePlaceholder),
-                ...data_get($filter, 'attributes', []),
-            ],
+        $vm = \PowerComponents\LivewirePowerGrid\Support\ViewModels\InputTextFilterViewModel::make(
             $filter,
+            $column,
+            (array) $enabledFilters,
         );
     @endphp
 
-    @if ($params['component'])
-        @unset($params['operators'], $params['attributes'])
-
+    @if ($vm->customComponent)
         <x-dynamic-component
-            :component="$params['component']"
-            :attributes="new \Illuminate\View\ComponentAttributeBag($params)"
+            :component="$vm->customComponent"
+            :attributes="$vm->customAttributes"
         />
     @else
         <div
@@ -49,25 +24,25 @@
         >
             @if (!$inline)
                 <label class="{{ theme('filter.label') }}">
-                    {{ $title }}
+                    {{ $vm->title }}
                 </label>
             @endif
             <div @class([
-                'w-full space-y-2 sm:flex sm:space-y-0' => !$inline && $showSelectOptions,
-                'flex flex-col space-y-1.5 gap-1' => $inline && $showSelectOptions,
+                'w-full space-y-2 sm:flex sm:space-y-0' => !$inline && $vm->showSelectOptions,
+                'flex flex-col space-y-1.5 gap-1' => $inline && $vm->showSelectOptions,
             ])>
-                @if ($showSelectOptions)
+                @if ($vm->showSelectOptions)
                     <div @class([
                         'pl-0 w-full sm:pr-3 sm:w-1/2' => !$inline,
                     ])>
                         <div class="relative">
                             <select
-                                class="{{ $selectClasses }}"
-                                style="{{ data_get($column, 'headerStyle') }}"
-                                data-cy="input_text_options_{{ $tableName }}_{{ $field }}"
-                                {{ data_get($filter, 'wire.operator') }}
+                                class="{{ theme('filter.input_text.select') }}"
+                                style="{{ $vm->headerStyle }}"
+                                data-cy="input_text_options_{{ $tableName }}_{{ $vm->field }}"
+                                {{ $vm->wireOperator }}
                             >
-                                @foreach ($inputTextOptions as $key => $value)
+                                @foreach ($vm->inputTextOptions as $key => $value)
                                     <option
                                         wire:key="input-text-options-{{ $tableName }}-{{ $key . '-' . $value }}"
                                         value="{{ $value }}"
@@ -78,18 +53,18 @@
                     </div>
                 @endif
                 <div @class([
-                    'pl-0 w-full sm:w-1/2' => !$inline && $showSelectOptions,
+                    'pl-0 w-full sm:w-1/2' => !$inline && $vm->showSelectOptions,
                 ])>
                     <input
-                        data-cy="input_text_{{ $tableName }}_{{ $field }}"
-                        wire:key="input-{{ $field }}"
-                        data-id="{{ $field }}"
-                        @if (isset($enabledFilters[$field]['disabled']) && boolval($enabledFilters[$field]['disabled']) === true) disabled
+                        data-cy="input_text_{{ $tableName }}_{{ $vm->field }}"
+                        wire:key="input-{{ $vm->field }}"
+                        data-id="{{ $vm->field }}"
+                        @if ($vm->isDisabled) disabled
                             @else
-                                {{ data_get($filter, 'wire.value') }} @endif
+                                {{ $vm->wireValue }} @endif
                         type="text"
-                        class="{{ $inputClasses }}"
-                        placeholder="{{ $placeholder }}"
+                        class="{{ theme('filter.input_text.input') }}"
+                        placeholder="{{ $vm->placeholder }}"
                     />
                 </div>
             </div>
