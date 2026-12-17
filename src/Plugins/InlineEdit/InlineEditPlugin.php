@@ -4,12 +4,10 @@ namespace PowerComponents\LivewirePowerGrid\Plugins\InlineEdit;
 
 use Closure;
 use Illuminate\Contracts\Support\Htmlable;
-use Illuminate\Database\Eloquent\Model;
-use Illuminate\Support\Facades\Validator;
-use Illuminate\Validation\Rule;
 use PowerComponents\LivewirePowerGrid\Column;
 use PowerComponents\LivewirePowerGrid\Plugins\PluginBase;
 use PowerComponents\Turbine\Column as TurbineColumn;
+use PowerComponents\Turbine\Commands\EditCell;
 use stdClass;
 
 /**
@@ -19,7 +17,7 @@ use stdClass;
  */
 class InlineEditPlugin extends PluginBase
 {
-    public const array EDITORS = ['text', 'textarea', 'number', 'date', 'datetime', 'time', 'checkbox', 'toggle', 'dropdown', 'multiselect'];
+    public const array EDITORS = EditCell::EDITORS;
 
     /** @var array<string, list<array{value: mixed, label: string}>> */
     private array $resolvedOptions = [];
@@ -147,75 +145,30 @@ class InlineEditPlugin extends PluginBase
      */
     public function inlineEdit(mixed $field = null, mixed $id = null, mixed $value = null): array
     {
-        $column = is_string($field) ? $this->handledColumn($field) : null;
-        $editor = $column !== null ? self::editorOf($column) : null;
+        $result = EditCell::make()->execute($this->component, $field, $id, $value);
 
-        if ($column === null || $editor === null || ! is_scalar($id) || ! $this->isAcceptedShape($editor, $value)) {
-            return $this->rejected(__('This value cannot be saved.'));
+        if (! $result->ok) {
+            return $this->rejected($result->error ?? __('This value cannot be saved.'));
         }
 
         /** @var string $field */
-        $record = $this->scopedRecord((string) $id);
+        $field = $result->field;
+        $recordId = self::text($id);
 
-        if (! is_object($record) && ! is_array($record)) {
-            return $this->rejected(__('This row cannot be edited.'));
+        if (! $result->persisted) {
+            $this->component->onPluginUpdated('inlineEdit', 'updated', [
+                'id' => $recordId,
+                'field' => $field,
+                'value' => $result->value,
+            ]);
         }
 
-        $rulesRow = (object) ['__turbine_rules' => $this->component->prepareActionRulesForRows($record)];
-
-        if ($record instanceof Model) {
-            // Reload by key: a joined datasource may have filled the scoped model with another table's columns.
-            $record = $record->newQuery()->whereKey($id)->first() ?? $record;
-        }
-
-        if (! $this->canInlineEdit($column, $rulesRow, $record)) {
-            return $this->rejected(__('This row cannot be edited.'));
-        }
-
-        $config = data_get($column, 'pluginData.inlineEdit');
-        $config = is_array($config) ? $config : [];
-        $value = $this->normalize($editor, $value);
-
-        $validator = Validator::make(
-            ['value' => $value],
-            $this->validationRules($editor, $config, $column, $record),
-            [],
-            ['value' => self::text(data_get($column, 'title')) ?: $field],
-        );
-
-        if ($validator->fails()) {
-            return $this->rejected((string) $validator->errors()->first('value'));
-        }
-
-        $saveUsing = $config['saveUsing'] ?? null;
-
-        if ($saveUsing instanceof Closure) {
-            $saveUsing($record, $value);
-        } elseif ($record instanceof Model) {
-            $attribute = $this->modelAttribute($field, $record);
-
-            if ($attribute === null) {
-                return $this->rejected(__('This value cannot be saved.'));
-            }
-
-            $record->setAttribute($attribute, $value);
-            $record->save();
-        } else {
-            $this->component->onPluginUpdated('inlineEdit', 'updated', ['id' => (string) $id, 'field' => $field, 'value' => $value]);
-        }
-
-        $after = $config['after'] ?? null;
-
-        if ($after instanceof Closure) {
-            $after($record, $value);
-        }
-
-        $this->component->afterEdit($record, $field, $value);
+        $this->component->afterEdit($result->record, $field, $result->value);
 
         // Reload through the datasource (joins, computed selects) and send back only the edited cell, or its whole row.
         $this->component->renderCellPartial(
-            $this->scopedRecord((string) $id),
-            ($config['refreshRow'] ?? false) === true ? null : [$field],
+            $this->scopedRecord($recordId),
+            $result->refreshRow ? null : [$field],
         );
 
         return ['ok' => true];
@@ -224,9 +177,7 @@ class InlineEditPlugin extends PluginBase
     /** @param  TurbineColumn|array<string, mixed>|stdClass  $column */
     public static function editorOf(TurbineColumn|array|stdClass $column): ?string
     {
-        $editor = data_get($column, 'pluginData.inlineEdit.editor');
-
-        return is_string($editor) && in_array($editor, self::EDITORS, true) ? $editor : null;
+        return EditCell::editorOf($column);
     }
 
     public function handlesZone(string $zone): bool
@@ -337,82 +288,6 @@ class InlineEditPlugin extends PluginBase
         return $when instanceof Closure ? (bool) $when($record) : (bool) $when;
     }
 
-    private function isAcceptedShape(string $editor, mixed $value): bool
-    {
-        if ($editor === 'multiselect') {
-            return $value === null || (is_array($value) && array_is_list($value) && collect($value)->every(fn ($item) => is_scalar($item)));
-        }
-
-        return $value === null || is_scalar($value);
-    }
-
-    private function normalize(string $editor, mixed $value): mixed
-    {
-        if ($value === '' && ! in_array($editor, ['text', 'textarea'], true)) {
-            return null;
-        }
-
-        if (in_array($editor, ['checkbox', 'toggle'], true) && $value !== null) {
-            return filter_var($value, FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE) ?? $value;
-        }
-
-        return $value;
-    }
-
-    /**
-     * @param  array<mixed>  $config
-     * @param  TurbineColumn|array<string, mixed>|stdClass  $column
-     * @return array<string, list<mixed>>
-     */
-    private function validationRules(string $editor, array $config, TurbineColumn|array|stdClass $column, mixed $record): array
-    {
-        $userRules = $config['rules'] ?? [];
-        $userRules = $userRules instanceof Closure ? $userRules($record) : $userRules;
-        $userRules = is_string($userRules) ? explode('|', $userRules) : array_values((array) $userRules);
-
-        $editorRules = [];
-        $itemRules = [];
-
-        // Formats are always checked: a datetime or time that cannot be parsed must never reach the model.
-        $format = ['datetime' => 'date_format:Y-m-d H:i', 'time' => 'date_format:H:i'][$editor] ?? null;
-
-        if ($format !== null) {
-            $editorRules[] = $format;
-        }
-
-        if (! ($config['withoutEditorRules'] ?? false)) {
-            $allowed = fn () => collect($this->options($column))->pluck('value')
-                ->merge(array_values(array_filter((array) data_get($record, $this->attributeName(self::text(data_get($column, 'dataField') ?: data_get($column, 'field')))), 'is_scalar')))
-                ->map(fn ($value) => is_bool($value) ? (int) $value : $value)
-                ->all();
-
-            match ($editor) {
-                'text', 'textarea' => $editorRules[] = 'string',
-                'number' => $editorRules[] = 'numeric',
-                'date' => $editorRules[] = 'date_format:Y-m-d',
-                'checkbox', 'toggle' => $editorRules[] = 'boolean',
-                'dropdown' => $editorRules[] = Rule::in($allowed()),
-                'multiselect' => [$editorRules[] = 'array', $itemRules[] = Rule::in($allowed())],
-                default => null,
-            };
-        }
-
-        if ($editorRules === []) {
-            return ['value' => $userRules];
-        }
-
-        // A null value skips the editor checks; the user's own `required` decides whether a cell may be empty.
-        $rules = ['value' => in_array('required', $userRules, true)
-            ? [...$userRules, ...$editorRules]
-            : [...$userRules, 'nullable', ...$editorRules]];
-
-        if ($itemRules !== []) {
-            $rules['value.*'] = $itemRules;
-        }
-
-        return $rules;
-    }
-
     /**
      * @param  TurbineColumn|array<string, mixed>|stdClass  $column
      * @return list<array{value: mixed, label: string}>
@@ -484,19 +359,6 @@ class InlineEditPlugin extends PluginBase
         $prefix = $this->component->currentTable.'.';
 
         return str_starts_with($field, $prefix) ? substr($field, strlen($prefix)) : $field;
-    }
-
-    private function modelAttribute(string $field, Model $model): ?string
-    {
-        $prefix = $model->getTable().'.';
-        $attribute = str_starts_with($field, $prefix) ? substr($field, strlen($prefix)) : $this->attributeName($field);
-
-        // Relations, aliases and the key itself need a saveUsing() callback.
-        if ($attribute === '' || str_contains($attribute, '.') || $attribute === $model->getKeyName()) {
-            return null;
-        }
-
-        return $attribute;
     }
 
     /** @return array{ok: false, error: string} */
