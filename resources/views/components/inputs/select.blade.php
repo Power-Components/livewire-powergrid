@@ -11,63 +11,20 @@
 ])
 
 @php
-    $__partial = $__partial ?? $this;
-    $deferred = (bool) data_get($filter, 'deferred');
-    $filtersProperty = data_get($filter, 'filtersProperty');
-    $filterField = strval(data_get($filter, 'field'));
-    $filterPathField = data_get($filter, 'modelKey');
-    $filterBag = (array) $__partial->{$filtersProperty};
-    $filterRecord = $filterBag[$filterPathField] ?? $filterBag[$filterField] ?? [];
-    $filterValues = is_array($filterRecord) ? ($filterRecord['value'] ?? []) : [];
-    $selectConfig = (array) config('livewire-powergrid.plugins.select', []);
-    $selectLibrary = $selectConfig['default'] ?? 'slim';
-    $rawCollection = collect(data_get($filter, 'dataSource') ?? data_get($filter, 'computedDatasource'));
-
-    // Determine if the collection is grouped (optgroup)
-    $isGrouped =
-        $rawCollection->first() &&
-        is_array($rawCollection->first()) &&
-        array_key_exists('options', $rawCollection->first());
-
-    $collection = $isGrouped
-        ? $rawCollection // optgroup structure, don't transform
-    : $rawCollection->transform(function ($entry) use ($filter) {
-        if (is_array($entry)) {
-            $entry = collect($entry);
-        }
-        return $entry->only([data_get($filter, 'optionValue'), data_get($filter, 'optionLabel')]);
-    });
-
-$params = [
-    'tableName' => $tableName,
-    'label' => $title,
-    'dataField' => data_get($filter, 'field'),
-    'optionValue' => data_get($filter, 'optionValue'),
-    'optionLabel' => data_get($filter, 'optionLabel'),
-    'options' => data_get($filter, 'params'),
-    'initialValues' => $initialValues !== [] ? $initialValues : (is_array($filterValues) ? $filterValues : []),
-    'appliedFilters' => is_array($filterValues) ? $filterValues : [],
-    'deferred' => $deferred,
-    'framework' => (array) ($selectConfig[$selectLibrary] ?? []),
-];
-
-if (\Illuminate\Support\Arr::has($filter, ['url', 'method'])) {
-    $params['asyncData'] = [
-        'url' => data_get($filter, 'url'),
-        'method' => data_get($filter, 'method'),
-        'parameters' => data_get($filter, 'parameters'),
-        'headers' => data_get($filter, 'headers'),
-    ];
-}
-
-$alpineData = $selectLibrary === 'tom' ? 'pgTomSelect' : 'pgSlimSelect';
+    $vm = \PowerComponents\LivewirePowerGrid\Support\ViewModels\SelectFilterViewModel::make(
+        $filter,
+        $__partial ?? $this,
+        $tableName,
+        $title,
+        $initialValues,
+    );
 @endphp
 
 <div
     x-cloak
     wire:ignore
-    x-data="{{ $alpineData }}"
-    data-pg-params="{{ json_encode($params) }}"
+    x-data="{{ $vm->alpineData }}"
+    data-pg-params="{{ json_encode($vm->params) }}"
 >
     @if (filled($filter))
         <div class="{{ theme('filter.select.base') }}">
@@ -80,32 +37,32 @@ $alpineData = $selectLibrary === 'tom' ? 'pgTomSelect' : 'pgSlimSelect';
             <select
                 @if ($multiple) multiple @endif
                 class="{{ theme('filter.multi_select.select') }}"
-                {{ data_get($filter, 'wire.value') }}
-                x-ref="select_picker_{{ data_get($filter, 'field') }}_{{ $tableName }}"
+                {{ $vm->wireValue }}
+                x-ref="select_picker_{{ $vm->field }}_{{ $tableName }}"
             >
-                @if (!data_get($params, 'options.disableOptionAll', false))
+                @if ($vm->showOptionAll)
                     <option value="">{{ trans('livewire-powergrid::datatable.multi_select.all') }}</option>
                 @endif
 
-                @if (blank(data_get($params, 'asyncData', [])))
-                    @foreach ($collection->toArray() as $item)
+                @if ($vm->showInlineOptions)
+                    @foreach ($vm->collection->toArray() as $item)
                         @if (isset($item['options']) && isset($item['label']))
                             <optgroup label="{{ $item['label'] }}">
                                 @foreach ($item['options'] as $subItem)
                                     <option
                                         wire:key="multi-select-option-{{ $loop->parent->index }}-{{ $loop->index }}"
-                                        value="{{ data_get($subItem, data_get($filter, 'optionValue')) }}"
+                                        value="{{ $subItem[$vm->optionValue] ?? '' }}"
                                     >
-                                        {{ data_get($subItem, data_get($filter, 'optionLabel')) }}
+                                        {{ $subItem[$vm->optionLabel] ?? '' }}
                                     </option>
                                 @endforeach
                             </optgroup>
                         @else
                             <option
                                 wire:key="multi-select-option-{{ $loop->index }}"
-                                value="{{ data_get($item, data_get($filter, 'optionValue')) }}"
+                                value="{{ $item[$vm->optionValue] ?? '' }}"
                             >
-                                {{ data_get($item, data_get($filter, 'optionLabel')) }}
+                                {{ $item[$vm->optionLabel] ?? '' }}
                             </option>
                         @endif
                     @endforeach

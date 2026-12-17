@@ -1,0 +1,30 @@
+<div class="min-w-[9.5rem]">
+<!--[if BLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]-->
+<div class="flex flex-col space-y-1.5 gap-1">
+<!--[if BLOCK]><![endif]-->
+<div class="">
+<div class="relative">
+<select class="rounded-lg border border-zinc-200 border-b-zinc-300/80 dark:border-white/10 bg-white dark:bg-white/10 shadow-xs text-zinc-700 dark:text-zinc-300 text-sm py-2 px-3 pr-8 focus:outline-none focus:ring-2 focus:ring-zinc-400/30 dark:focus:ring-white/20 transition-colors appearance-none cursor-pointer w-full" style="" data-cy="input_text_options_vm-select-grid_name" wire:model.live.debounce.600ms="filters.name.op">
+<!--[if BLOCK]><![endif]-->
+<option wire:key="input-text-options-vm-select-grid-0-contains" value="contains">Contains</option>
+<option wire:key="input-text-options-vm-select-grid-1-contains_not" value="contains_not">Does not contain</option>
+<option wire:key="input-text-options-vm-select-grid-2-is" value="is">Is</option>
+<option wire:key="input-text-options-vm-select-grid-3-is_not" value="is_not">Is not</option>
+<option wire:key="input-text-options-vm-select-grid-4-starts_with" value="starts_with">Starts with</option>
+<option wire:key="input-text-options-vm-select-grid-5-ends_with" value="ends_with">Ends with</option>
+<option wire:key="input-text-options-vm-select-grid-6-is_empty" value="is_empty">Is empty</option>
+<option wire:key="input-text-options-vm-select-grid-7-is_not_empty" value="is_not_empty">Is not empty</option>
+<option wire:key="input-text-options-vm-select-grid-8-is_null" value="is_null">Is null</option>
+<option wire:key="input-text-options-vm-select-grid-9-is_not_null" value="is_not_null">Is not null</option>
+<option wire:key="input-text-options-vm-select-grid-10-is_blank" value="is_blank">Is blank</option>
+<option wire:key="input-text-options-vm-select-grid-11-is_not_blank" value="is_not_blank">Is not blank</option>
+<!--[if ENDBLOCK]><![endif]-->
+</select>
+</div>
+</div>
+<!--[if ENDBLOCK]><![endif]-->
+<div class="">
+<input data-cy="input_text_vm-select-grid_name" wire:key="input-name" data-id="name" wire:model.live.debounce.600ms="filters.name.value" type="text" class="rounded-lg border border-zinc-200 border-b-zinc-300/80 dark:border-white/10 bg-white dark:bg-white/10 shadow-xs text-zinc-700 dark:text-zinc-300 placeholder-zinc-400 dark:placeholder-zinc-500 text-sm py-2 px-3 focus:outline-none focus:ring-2 focus:ring-zinc-400/30 dark:focus:ring-white/20 transition-colors w-full" placeholder="Name">
+</div>
+</div>
+</div>
