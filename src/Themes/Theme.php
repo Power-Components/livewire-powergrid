@@ -4,6 +4,7 @@ namespace PowerComponents\LivewirePowerGrid\Themes;
 
 use Closure;
 use PowerComponents\LivewirePowerGrid\PowerGridManager;
+use PowerComponents\LivewirePowerGrid\Support\ThemeManager;
 use PowerComponents\LivewirePowerGrid\Themes\Components\ThemeBuilder;
 
 abstract class Theme
@@ -229,7 +230,14 @@ abstract class Theme
 
     public function get(string $key, string $default = ''): string
     {
-        $value = data_get($this->resolveTokens(), $key, $default);
+        $tokens = $this->resolveTokens();
+        $resolvedKey = ThemeManager::resolveTokenKey($tokens, $key);
+
+        if ($resolvedKey === null) {
+            return $default;
+        }
+
+        $value = data_get($tokens, $resolvedKey, $default);
 
         if (is_array($value)) {
             return $default;

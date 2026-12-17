@@ -1,6 +1,6 @@
 @php
     $inputAttributes = new \Illuminate\View\ComponentAttributeBag([
-        'class' => theme('checkbox.input'),
+        'class' => theme('table.checkbox.input'),
     ]);
 
     $rules = collect($row->__turbine_rules)
@@ -24,7 +24,7 @@
 @if ($hide)
     <td
         wire:key="checkbox-row-hide-{{ $attribute }}"
-        class="{{ theme('checkbox.th') }}"
+        class="{{ theme('table.checkbox.th') }}"
         {!! ($__partial ?? $this)->stickyAttributes(\PowerComponents\LivewirePowerGrid\PowerGridComponent::STICKY_CHECKBOX, ($__partial ?? $this)->stickyCheckboxSide()) !!}
         @if (($__partial ?? $this)->stickyCheckboxSide()) style="{{ ($__partial ?? $this)->stickyStyle(\PowerComponents\LivewirePowerGrid\PowerGridComponent::STICKY_CHECKBOX) }}" @endif
     >
@@ -32,12 +32,12 @@
 @elseif($disable)
     <td
         wire:key="checkbox-row-disable-{{ $attribute }}"
-        class="{{ theme('checkbox.th') }}"
+        class="{{ theme('table.checkbox.th') }}"
         {!! ($__partial ?? $this)->stickyAttributes(\PowerComponents\LivewirePowerGrid\PowerGridComponent::STICKY_CHECKBOX, ($__partial ?? $this)->stickyCheckboxSide()) !!}
         @if (($__partial ?? $this)->stickyCheckboxSide()) style="{{ ($__partial ?? $this)->stickyStyle(\PowerComponents\LivewirePowerGrid\PowerGridComponent::STICKY_CHECKBOX) }}" @endif
     >
-        <div class="{{ theme('checkbox.base') }}">
-            <label class="{{ theme('checkbox.label') }}">
+        <div class="{{ theme('table.checkbox.base') }}">
+            <label class="{{ theme('table.checkbox.label') }}">
                 <input
                     {{ $inputAttributes }}
                     disabled
@@ -49,12 +49,12 @@
 @else
     <td
         wire:key="checkbox-row-{{ $attribute }}"
-        class="{{ theme('checkbox.th') }}"
+        class="{{ theme('table.checkbox.th') }}"
         {!! ($__partial ?? $this)->stickyAttributes(\PowerComponents\LivewirePowerGrid\PowerGridComponent::STICKY_CHECKBOX, ($__partial ?? $this)->stickyCheckboxSide()) !!}
         @if (($__partial ?? $this)->stickyCheckboxSide()) style="{{ ($__partial ?? $this)->stickyStyle(\PowerComponents\LivewirePowerGrid\PowerGridComponent::STICKY_CHECKBOX) }}" @endif
     >
-        <div class="{{ theme('checkbox.base') }}">
-            <label class="{{ theme('checkbox.label') }}">
+        <div class="{{ theme('table.checkbox.base') }}">
+            <label class="{{ theme('table.checkbox.label') }}">
                 <input
                     x-data
                     type="checkbox"
