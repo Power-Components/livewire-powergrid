@@ -107,32 +107,7 @@ trait ManagesFilterPanel
      */
     public function sortedFilterPanelColumns(?iterable $columns = null): Collection
     {
-        $hasFilter = fn ($column) => filled(data_get($column, 'filters'));
-        $source = collect($columns ?? [])->filter($hasFilter);
-
-        if ($source->isEmpty()) {
-            $source = collect($this->columns)->filter($hasFilter);
-        }
-
-        $declarationOrder = collect($this->declaredFilters())
-            ->values()
-            ->mapWithKeys(fn ($filter, int $index) => [self::panelOrderKey($filter, 'field') ?: (string) $index => $index]);
-
-        return $source
-            ->sortBy(function ($column) use ($declarationOrder): string {
-                $declared = $declarationOrder->get(self::panelOrderKey($column, 'filters.field'), PHP_INT_MAX);
-                $explicit = data_get($column, 'filters.order');
-
-                return sprintf('%010d-%010d', is_numeric($explicit) ? (int) $explicit : $declared, $declared);
-            })
-            ->values();
-    }
-
-    private static function panelOrderKey(mixed $subject, string $path): string
-    {
-        $field = data_get($subject, $path);
-
-        return is_string($field) || is_numeric($field) ? (string) $field : '';
+        return $this->filterState()->sortedPanelColumns($columns);
     }
 
     /**

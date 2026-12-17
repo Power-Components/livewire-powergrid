@@ -53,17 +53,7 @@ trait ResolvesFilters
      */
     protected function indexColumnsByField(array $columns): array
     {
-        $index = [];
-
-        foreach ($columns as $position => $column) {
-            foreach ([data_get($column, 'field'), data_get($column, 'dataField')] as $key) {
-                if (is_string($key) && $key !== '' && ! in_array($position, $index[$key] ?? [], true)) {
-                    $index[$key][] = $position;
-                }
-            }
-        }
-
-        return $index;
+        return $this->filterState()->indexColumnsByField($columns);
     }
 
     /**
@@ -102,22 +92,7 @@ trait ResolvesFilters
      */
     protected function filterDependsValues(array $depends): array
     {
-        if (! $depends || ! $this->filters) {
-            return $depends;
-        }
-
-        $values = [];
-
-        foreach ($depends as $field) {
-            if (! is_string($field)) {
-                continue;
-            }
-
-            $record = $this->filters[$field] ?? null;
-            $values[$field] = is_array($record) ? ($record['value'] ?? null) : null;
-        }
-
-        return $values;
+        return $this->filterState()->dependsValues($depends);
     }
 
     /**
@@ -127,13 +102,7 @@ trait ResolvesFilters
      */
     protected function withoutServerOnlyKeys(mixed $filter, array $keys): mixed
     {
-        $copy = is_object($filter) ? clone $filter : $filter;
-
-        foreach ($keys as $key) {
-            data_forget($copy, $key);
-        }
-
-        return $copy;
+        return $this->filterState()->withoutServerOnlyKeys($filter, $keys);
     }
 
     /**
@@ -158,6 +127,15 @@ trait ResolvesFilters
                 $this->setInFilters($this->filters, $path, null);
             }
         }
+    }
+
+    /**
+     * @param  array<string, mixed>  $target
+     */
+    protected function setInFilters(array &$target, string $key, mixed $value): void
+    {
+        /** @phpstan-ignore parameterByRef.type */
+        data_set($target, $key, $value);
     }
 
     /**
