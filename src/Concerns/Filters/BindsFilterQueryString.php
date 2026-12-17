@@ -6,6 +6,8 @@ use Illuminate\Support\{Arr, Collection};
 use PowerComponents\LivewirePowerGrid\Column;
 use PowerComponents\LivewirePowerGrid\Support\FilterKey;
 use PowerComponents\Turbine\Components\Filters\FilterBase;
+use PowerComponents\Turbine\Support\FilterTypes;
+use PowerComponents\Turbine\Turbine;
 
 trait BindsFilterQueryString
 {
@@ -51,7 +53,8 @@ trait BindsFilterQueryString
                 ->replaceMatches('/\_+/', '_');
 
             $type = data_get($filter, 'key');
-            $type = is_string($type) ? $type : '';
+            $type = is_string($type) ? Turbine::normalizeFilterType($type) : '';
+            $type = FilterTypes::for($type)?->key() ?? $type;
 
             if ($type === 'dynamic') {
                 $model = $this->dynamicFilterWireModel($filter);

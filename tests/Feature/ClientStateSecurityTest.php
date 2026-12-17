@@ -285,3 +285,33 @@ it('decodes editable values without parsing them as live HTML', function () {
     expect($script)->toContain('new DOMParser()')
         ->not->toMatch('/\.innerHTML\s*=\s*string/');
 });
+
+it('scrubs array filter values according to each filter type rules', function () {
+    $component = Livewire::test(filteredDishGrid())->instance();
+
+    $component->filters = [
+        'name' => ['type' => 'input_text', 'value' => ['injected']],
+        'price' => ['type' => 'number', 'value' => ['start' => '10', 'end' => '20']],
+        'created_at' => ['type' => 'date', 'value' => ['start' => '2026-01-01', 'end' => '2026-01-31']],
+        'updated_at' => ['type' => 'datetime', 'value' => ['start' => '2026-01-01 00:00', 'end' => '2026-01-31 23:59']],
+        'category_id' => ['type' => 'multi_select', 'value' => ['a' => '1']],
+        'status' => ['type' => 'select', 'value' => ['1', '2']],
+        'status_assoc' => ['type' => 'select', 'value' => ['a' => '1']],
+        'in_stock' => ['type' => 'boolean', 'value' => ['true']],
+        'in_stock_assoc' => ['type' => 'boolean', 'value' => ['a' => 'true']],
+        'unknown' => ['type' => ['tampered'], 'value' => ['1']],
+    ];
+
+    $component->scrubClientFilters();
+
+    expect($component->filters['name']['value'])->toBeNull()
+        ->and($component->filters['price']['value'])->toBe(['start' => '10', 'end' => '20'])
+        ->and($component->filters['created_at']['value'])->toBe(['start' => '2026-01-01', 'end' => '2026-01-31'])
+        ->and($component->filters['updated_at']['value'])->toBe(['start' => '2026-01-01 00:00', 'end' => '2026-01-31 23:59'])
+        ->and($component->filters['category_id']['value'])->toBe(['a' => '1'])
+        ->and($component->filters['status']['value'])->toBe(['1', '2'])
+        ->and($component->filters['status_assoc']['value'])->toBeNull()
+        ->and($component->filters['in_stock']['value'])->toBe(['true'])
+        ->and($component->filters['in_stock_assoc']['value'])->toBeNull()
+        ->and($component->filters['unknown']['value'])->toBeNull();
+});

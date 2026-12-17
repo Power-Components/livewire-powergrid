@@ -56,34 +56,50 @@ trait DerivesFilterPills
             }
 
             $seen[$key] = true;
-
-            $recordLabel = $record['label'] ?? null;
-            $pill = [
-                'field' => $key,
-                'label' => (is_string($recordLabel) && $recordLabel !== '') ? $recordLabel : ($labels[$key] ?? $key),
-            ];
-
-            if (Turbine::isValuelessFilterOperator($record['op'] ?? null)) {
-                $pill['disabled'] = true;
-            }
-
-            if ($showValue) {
-                // Resolve only when the record changed: select labels may run a dataSource query.
-                $valueKey = md5((string) json_encode([$record['type'] ?? null, $record['value'] ?? null, $record['op'] ?? null]));
-                $cached = $previous[$key] ?? null;
-                $value = is_array($cached) && ($cached['valueKey'] ?? null) === $valueKey
-                    ? $this->pillText($cached['value'] ?? '')
-                    : $this->filterPillValue($filter, $record);
-
-                $pill['valueKey'] = $valueKey;
-
-                if ($value !== '') {
-                    $pill['value'] = $value;
-                }
-            }
-
-            $this->enabledFilters[] = $pill;
+            $this->enabledFilters[] = $this->buildFilterPill($filter, $key, $record, $labels, $previous, $showValue);
         }
+    }
+
+    /**
+     * @param  array<string, mixed>  $record
+     * @param  array<string, string>  $labels
+     * @param  array<array-key, mixed>  $previous
+     * @return array<string, mixed>
+     */
+    private function buildFilterPill(
+        mixed $filter,
+        string $key,
+        array $record,
+        array $labels,
+        array $previous,
+        bool $showValue,
+    ): array {
+        $recordLabel = $record['label'] ?? null;
+        $pill = [
+            'field' => $key,
+            'label' => (is_string($recordLabel) && $recordLabel !== '') ? $recordLabel : ($labels[$key] ?? $key),
+        ];
+
+        if (Turbine::isValuelessFilterOperator($record['op'] ?? null)) {
+            $pill['disabled'] = true;
+        }
+
+        if ($showValue) {
+            // Resolve only when the record changed: select labels may run a dataSource query.
+            $valueKey = md5((string) json_encode([$record['type'] ?? null, $record['value'] ?? null, $record['op'] ?? null]));
+            $cached = $previous[$key] ?? null;
+            $value = is_array($cached) && ($cached['valueKey'] ?? null) === $valueKey
+                ? $this->pillText($cached['value'] ?? '')
+                : $this->filterPillValue($filter, $record);
+
+            $pill['valueKey'] = $valueKey;
+
+            if ($value !== '') {
+                $pill['value'] = $value;
+            }
+        }
+
+        return $pill;
     }
 
     /**
@@ -169,6 +185,14 @@ trait DerivesFilterPills
      */
     protected function filterPillLabels(): array
     {
+        return array_merge($this->columnFilterPillLabels(), $this->stampedFilterPillLabels());
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    private function columnFilterPillLabels(): array
+    {
         $labels = [];
 
         foreach ($this->columns as $column) {
@@ -185,24 +209,35 @@ trait DerivesFilterPills
             }
         }
 
+        return $labels;
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    private function stampedFilterPillLabels(): array
+    {
         $stamped = [];
 
         foreach ($this->filters as $field => $record) {
-            $stamped[] = [$field, is_array($record) ? ($record['label'] ?? null) : null];
+            if (is_string($field) && $field !== '' && is_array($record)) {
+                $label = $record['label'] ?? null;
+
+                if (is_string($label) && $label !== '') {
+                    $stamped[$field] = $label;
+                }
+            }
         }
 
         foreach ($this->enabledFilters as $pill) {
-            if (($pill['source'] ?? null) !== 'filterBuilder') {
-                $stamped[] = [$pill['field'] ?? null, $pill['label'] ?? null];
+            $field = $pill['field'] ?? null;
+            $label = $pill['label'] ?? null;
+
+            if (($pill['source'] ?? null) !== 'filterBuilder' && is_string($field) && $field !== '' && is_string($label) && $label !== '') {
+                $stamped[$field] = $label;
             }
         }
 
-        foreach ($stamped as [$field, $label]) {
-            if (is_string($field) && $field !== '' && is_string($label) && $label !== '') {
-                $labels[$field] = $label;
-            }
-        }
-
-        return $labels;
+        return $stamped;
     }
 }

@@ -6,6 +6,7 @@ use Exception;
 use PowerComponents\LivewirePowerGrid\Plugins\PluginBase;
 use PowerComponents\LivewirePowerGrid\Support\FilterKey;
 use PowerComponents\Turbine\Components\Filters\FilterManager;
+use PowerComponents\Turbine\Support\FilterTypes;
 use PowerComponents\Turbine\Turbine;
 
 /**
@@ -232,17 +233,18 @@ trait ManagesFilterState
             $type = $record['type'] ?? '';
             $value = $record['value'] ?? null;
 
-            if (is_array($value) && ! in_array($type, ['number', 'date', 'datetime'], true)) {
-                $list = array_is_list($value);
-
-                if ($type !== 'multi_select' && ($type !== 'select' || ! $list) && ($type !== 'boolean' || ! $list)) {
-                    $record['value'] = null;
-                }
+            if (is_array($value) && ! FilterTypes::acceptsArray(is_string($type) ? $type : '', array_is_list($value))) {
+                $record['value'] = null;
             }
 
             $this->filters[$field] = $record;
         }
 
+        $this->scrubFilterBuilderRows();
+    }
+
+    private function scrubFilterBuilderRows(): void
+    {
         $rows = $this->filterBuilder['rows'] ?? null;
 
         if (! is_array($rows)) {
@@ -363,32 +365,7 @@ trait ManagesFilterState
                 continue;
             }
 
-            if (! isset($record['type']) && isset($types[$field])) {
-                $record['type'] = $types[$field];
-            }
-
-            $op = $record['op'] ?? null;
-            $op = is_array($op) ? collect($op)->values()->first() : $op;
-
-            if (is_string($op) && $op !== '') {
-                $this->filterOperators[$field] = $op;
-            } else {
-                $op = $this->filterOperators[$field] ?? null;
-            }
-
-            if (is_string($op) && $op !== '') {
-                $record['op'] = $op;
-            }
-
-            if (Turbine::isValuelessFilterOperator($op)) {
-                $record['type'] ??= 'input_text';
-                $record['value'] = null;
-            }
-
-            if (($record['type'] ?? null) === 'number' && is_array($record['value'] ?? null)) {
-                $record['value'] = array_filter($record['value'], fn ($bound) => filled($bound));
-            }
-
+            $record = $this->normalizeSingleFilterRecord($field, $record, $types);
             $this->filters[$field] = $record;
 
             // `dynamic` is a free-form bag of FilterDynamic paths, not a record.
@@ -400,6 +377,52 @@ trait ManagesFilterState
                 unset($this->filters[$field]);
             }
         }
+    }
+
+    /**
+     * @param  array<array-key, mixed>  $record
+     * @param  array<string, string>  $types
+     * @return array<array-key, mixed>
+     */
+    private function normalizeSingleFilterRecord(string $field, array $record, array $types): array
+    {
+        if (! isset($record['type']) && isset($types[$field])) {
+            $record['type'] = $types[$field];
+        }
+
+        $op = $this->resolveFilterOperator($field, $record);
+
+        if ($op !== null) {
+            $record['op'] = $op;
+        }
+
+        if (Turbine::isValuelessFilterOperator($op)) {
+            $record['type'] ??= 'input_text';
+            $record['value'] = null;
+        }
+
+        if (($record['type'] ?? null) === 'number' && is_array($record['value'] ?? null)) {
+            $record['value'] = array_filter($record['value'], fn ($bound) => filled($bound));
+        }
+
+        return $record;
+    }
+
+    /**
+     * @param  array<array-key, mixed>  $record
+     */
+    private function resolveFilterOperator(string $field, array $record): ?string
+    {
+        $op = $record['op'] ?? null;
+        $op = is_array($op) ? collect($op)->values()->first() : $op;
+
+        if (is_string($op) && $op !== '') {
+            return $this->filterOperators[$field] = $op;
+        }
+
+        $remembered = $this->filterOperators[$field] ?? null;
+
+        return is_string($remembered) && $remembered !== '' ? $remembered : null;
     }
 
     /**
