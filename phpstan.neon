@@ -7,8 +7,6 @@ parameters:
 
     level: 9
 
-    ignoreErrors:
-        - '#Cannot call method [a-zA-Z0-9\\_]#'
     excludePaths:
         - './src/Plugins/Export/OpenSpout/*'
         - './src/Testing/TestActions.php'

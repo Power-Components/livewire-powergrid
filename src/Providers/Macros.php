@@ -8,6 +8,7 @@ use Illuminate\Support\Js;
 use InvalidArgumentException;
 use Laravel\Scout\{Builder, Builder as ScoutBuilder};
 use Laravel\Scout\Contracts\PaginatesEloquentModels;
+use Laravel\Scout\Engines\Engine;
 use PowerComponents\LivewirePowerGrid\{Button, Column};
 use PowerComponents\LivewirePowerGrid\PowerGridComponent;
 use PowerComponents\Turbine\{Button as TurbineButton, Column as TurbineColumn, Turbine};
@@ -294,6 +295,7 @@ class Macros
     {
         if (class_exists(ScoutBuilder::class)) {
             Builder::macro('paginateSafe', function ($perPage = null, $pageName = 'page', $page = null) {
+                /** @var Engine $engine */
                 $engine = $this->engine();
 
                 if ($engine instanceof PaginatesEloquentModels) {

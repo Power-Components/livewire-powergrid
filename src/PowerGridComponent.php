@@ -3,6 +3,7 @@
 namespace PowerComponents\LivewirePowerGrid;
 
 use Exception;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Contracts\View\{Factory, View};
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\MorphToMany;
@@ -488,7 +489,7 @@ class PowerGridComponent extends Component implements Context
         $tdClass = theme('table.layout.td');
         $rawFields = config('livewire-powergrid.escape_closure_fields', true) ? [] : $this->fields()->rawFields;
 
-        return $this->visibleColumns
+        return collect($this->visibleColumns)
             ->map(function ($column) use ($tdClass, $rawFields) {
                 $field = $this->columnString($column, 'field');
                 $dataField = $this->columnString($column, 'dataField');
@@ -713,19 +714,26 @@ class PowerGridComponent extends Component implements Context
     #[Computed]
     public function total(): ?int
     {
-        /** @var object|string $records */
         $records = $this->records;
 
-        if (method_exists($records, 'total')) {
-            return $this->records->total();
+        if ($records instanceof LengthAwarePaginator) {
+            return $records->total();
         }
 
-        if (method_exists($records, 'count')) {
-            return $this->records->count();
+        if ($records instanceof \Countable || is_array($records)) {
+            return count($records);
         }
 
-        if (is_countable($this->records)) {
-            return count($this->records);
+        if (is_object($records) && method_exists($records, 'total')) {
+            $total = $records->total(...)();
+
+            return is_int($total) ? $total : 0;
+        }
+
+        if (is_object($records) && method_exists($records, 'count')) {
+            $count = $records->count(...)();
+
+            return is_int($count) ? $count : 0;
         }
 
         return 0;
