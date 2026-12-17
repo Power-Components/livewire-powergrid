@@ -5,8 +5,7 @@ namespace PowerComponents\LivewirePowerGrid\Concerns;
 use Exception;
 use Livewire\Attributes\Locked;
 use PowerComponents\LivewirePowerGrid\PowerGridComponent;
-use PowerComponents\Turbine\DataSource\Support\Sql;
-use PowerComponents\Turbine\Support\State\StatePersister;
+use PowerComponents\Turbine\Support\State\{PersistedState, StatePersister};
 use Psr\SimpleCache\InvalidArgumentException;
 
 /** @codeCoverageIgnore */
@@ -58,6 +57,12 @@ trait Persist
         }
 
         $persister = new StatePersister();
+        $persistColumns = in_array('columns', $this->persist) || $tableItem === 'columns';
+        $columnOrder = ($persistColumns && $this->columnOrder($this->columns) !== $this->columnOrder($this->declaredColumns()))
+            ? $this->columnOrder($this->columns)
+            : [];
+        $columnWidths = $persistColumns ? $this->columnWidths : [];
+
         $jsonState = $persister->serializeState(
             persistItems: $this->persist,
             tableItem: $tableItem,
@@ -69,23 +74,10 @@ trait Persist
             sortDirection: $this->sortDirection,
             sortArray: $this->sortArray,
             multiSort: $this->multiSort,
-            persistFilterBuilder: $persistFilterBuilder
+            persistFilterBuilder: $persistFilterBuilder,
+            columnOrder: $columnOrder,
+            columnWidths: $columnWidths,
         );
-
-        if (in_array('columns', $this->persist) || $tableItem === 'columns') {
-            $state = (array) json_decode($jsonState, true);
-
-            // Stored only when the user reordered, so a later change to the declared order still applies.
-            if ($this->columnOrder($this->columns) !== $this->columnOrder($this->declaredColumns())) {
-                $state['columnOrder'] = $this->columnOrder($this->columns);
-            }
-
-            if ($this->columnWidths !== []) {
-                $state['columnWidths'] = $this->columnWidths;
-            }
-
-            $jsonState = strval(json_encode($state));
-        }
 
         $key = $this->getPersistKeyName();
         $persister->save($key, $jsonState, $this->getPersistDriverConfig(), $this->getPersistDriverStoreConfig());
@@ -103,91 +95,80 @@ trait Persist
         }
 
         $persister = new StatePersister();
-        $key = $this->getPersistKeyName();
-        $state = $persister->retrieve($key, $this->getPersistDriverConfig(), $this->getPersistDriverStoreConfig());
+        $persisted = $persister->retrieveTyped(
+            $this->getPersistKeyName(),
+            $this->getPersistDriverConfig(),
+            $this->getPersistDriverStoreConfig(),
+        );
 
-        if (is_null($state)) {
+        if ($persisted === null) {
             return;
         }
 
-        if (in_array('columns', $this->persist) && array_key_exists('columns', $state) && is_array($state['columns'])) {
-            $columnsState = $state['columns'];
-            $this->columns = array_values(collect($this->columns)->map(function ($column) use ($columnsState) {
-                $column = (object) $column;
+        $this->restoreColumns($persisted);
+        $this->restoreFilters($persisted, $persistFilterBuilder);
+        $this->restoreSorting($persisted);
+    }
 
-                /** @var string $field */
-                $field = $column->field;
-
-                if (! $column->forceHidden && array_key_exists($field, $columnsState)) {
-                    data_set($column, 'hidden', $columnsState[$field]);
-                }
-
-                return $column;
-            })->all());
-
-            if (isset($state['columnOrder']) && is_array($state['columnOrder'])) {
-                $this->reorderColumns($state['columnOrder']);
-            }
-
-            if (isset($state['columnWidths']) && is_array($state['columnWidths'])) {
-                $this->restoreColumnWidths($state['columnWidths']);
-            }
+    private function restoreColumns(PersistedState $persisted): void
+    {
+        if (! in_array('columns', $this->persist) || ! $persisted->hasColumns) {
+            return;
         }
 
-        if (in_array('filters', $this->persist) && isset($state['filters']) && is_array($state['filters'])) {
-            /** @var array<string, mixed> $persisted */
-            $persisted = $state['filters'];
-            $this->filters = $persisted;
+        $columnsState = $persisted->columns;
+        $this->columns = array_values(collect($this->columns)->map(function ($column) use ($columnsState) {
+            $column = (object) $column;
+
+            /** @var string $field */
+            $field = $column->field;
+
+            if (! $column->forceHidden && array_key_exists($field, $columnsState)) {
+                data_set($column, 'hidden', $columnsState[$field]);
+            }
+
+            return $column;
+        })->all());
+
+        if ($persisted->columnOrder !== []) {
+            $this->reorderColumns($persisted->columnOrder);
+        }
+
+        if ($persisted->columnWidths !== []) {
+            $this->restoreColumnWidths($persisted->columnWidths);
+        }
+    }
+
+    private function restoreFilters(PersistedState $persisted, bool $persistFilterBuilder): void
+    {
+        if (in_array('filters', $this->persist) && $persisted->hasFilters) {
+            $this->filters = $persisted->filters;
             $this->canonicalizeFilters(prune: false);
 
-            if (isset($state['enabledFilters']) && is_array($state['enabledFilters'])) {
-                foreach ($state['enabledFilters'] as $pill) {
-                    if (! is_array($pill)) {
-                        continue;
-                    }
+            foreach ($persisted->enabledFilters as $pill) {
+                $field = $pill['field'];
 
-                    $field = $pill['field'] ?? null;
-                    $label = $pill['label'] ?? null;
-
-                    if (! is_string($field) || $field === '' || ! is_string($label) || $label === '') {
-                        continue;
-                    }
-
-                    if (isset($this->filters[$field]) && is_array($this->filters[$field])) {
-                        $this->filters[$field]['label'] ??= $label;
-                    }
+                if (isset($this->filters[$field]) && is_array($this->filters[$field])) {
+                    $this->filters[$field]['label'] ??= $pill['label'];
                 }
             }
         }
 
-        if (($persistFilterBuilder || in_array('filters', $this->persist))
-            && array_key_exists('filterBuilder', $state)
-            && is_array($state['filterBuilder'])) {
-            /** @var array<string, mixed> $restoredFilterBuilder */
-            $restoredFilterBuilder = $state['filterBuilder'];
-            $this->filterBuilder = $restoredFilterBuilder;
+        if (($persistFilterBuilder || in_array('filters', $this->persist)) && $persisted->hasFilterBuilder) {
+            $this->filterBuilder = $persisted->filterBuilder;
+        }
+    }
+
+    private function restoreSorting(PersistedState $persisted): void
+    {
+        if (! in_array('sorting', $this->persist) || ! $persisted->hasSorting) {
+            return;
         }
 
-        if (in_array('sorting', $this->persist) && array_key_exists('sortField', $state)) {
-            $sortField = $state['sortField'] ?? '';
-            if (is_string($sortField)) {
-                $this->sortField = $sortField;
-            }
-
-            $sortDirection = $state['sortDirection'] ?? null;
-            $this->sortDirection = Sql::sanitizeSortDirection(is_string($sortDirection) ? $sortDirection : null);
-
-            $sortArray = $state['sortArray'] ?? [];
-            if (is_array($sortArray)) {
-                /** @var array<string, string> $sortArray */
-                $this->sortArray = $sortArray;
-            }
-
-            $multiSort = $state['multiSort'] ?? false;
-            if (is_bool($multiSort)) {
-                $this->multiSort = $multiSort;
-            }
-        }
+        $this->sortField = $persisted->sortField;
+        $this->sortDirection = $persisted->sortDirection;
+        $this->sortArray = $persisted->sortArray;
+        $this->multiSort = $persisted->multiSort;
     }
 
     /**
@@ -226,17 +207,14 @@ trait Persist
     }
 
     // Versioned so 6.x and 7.x never read each other's payload (filters shape differs).
+    // Cookies and session are already per browser; the cache store is shared by every user.
     private function getPersistKeyName(): string
     {
-        $key = ! empty($this->persistPrefix)
-            ? 'pg7:'.$this->persistPrefix.'-'.$this->tableName
-            : 'pg7:'.$this->tableName;
-
-        // Cookies and session are already per browser; the cache store is shared by every user.
-        if ($this->getPersistDriverConfig() === 'cache') {
-            $key .= '-u'.(auth()->id() ?? session()->getId());
-        }
-
-        return $key;
+        return (new StatePersister())->getPersistKeyName(
+            tableName: $this->tableName,
+            prefix: $this->persistPrefix,
+            namespace: 'pg7',
+            scopeUser: $this->getPersistDriverConfig() === 'cache',
+        );
     }
 }
