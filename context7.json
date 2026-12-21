@@ -1,0 +1,34 @@
+{
+  "$schema": "https://context7.com/schema/context7.json",
+  "projectTitle": "Livewire PowerGrid",
+  "description": "PowerGrid is a Laravel Livewire component for building data tables with search, filters, sorting, pagination, bulk actions, plugins and export.",
+  "branch": "7.x",
+  "excludeFolders": [
+    ".github",
+    ".idea",
+    ".junie",
+    "art",
+    "resources/lang",
+    "tests",
+    "vendor",
+    "workspace"
+  ],
+  "excludeFiles": [
+    "CLAUDE.md",
+    "GEMINI.md",
+    "CONTRIBUTING.md",
+    "LICENSE"
+  ],
+  "rules": [
+    "PowerGrid 7.x requires PHP 8.3+, Laravel 12+, Livewire 4+ and Tailwind CSS 4.x. Bootstrap themes and third-party select integrations were removed in 7.x.",
+    "Choose the theme with config('livewire-powergrid.theme'): 'tailwind', 'daisyui', 'flux' or a Theme class FQCN.",
+    "Restyle any theme token without writing a Theme class through config('livewire-powergrid.theme_overrides').",
+    "In Blade, never branch on the theme name; read classes with theme('key') and resolve views with theme_view('alias').",
+    "Row actions are rendered server-side as Blade, not by JavaScript, and are not cached.",
+    "To migrate a v6 Theme class to 7.x, follow UPGRADE.md and the upgrade-theme-v6-to-v7 skill in resources/boost/skills."
+  ],
+  "previousVersions": [
+    { "branch": "6.x" },
+    { "branch": "5.x" }
+  ]
+}
