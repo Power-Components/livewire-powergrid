@@ -60,15 +60,16 @@ function groupingTable(mixed $datasource = null): string
 it('sorts by the group first and puts a header above each group', function () {
     Livewire::test(groupingTable(), ['sortField' => 'name'])
         ->assertSeeInOrder([
-            '—', 'Salt',
             'Kind:', 'Fruit', 'Apple', 'Banana',
             'Vegetable', 'Carrot', 'Leek',
-        ]);
+        ])
+        // PostgreSQL sorts nulls last, SQLite and MySQL first.
+        ->assertSeeInOrder(['—', 'Salt']);
 });
 
 it('orders the groups descending', function () {
     Livewire::test(groupingTable(), ['groupDirection' => 'desc'])
-        ->assertSeeInOrder(['Vegetable', 'Carrot', 'Fruit', 'Banana', 'Salt']);
+        ->assertSeeInOrder(['Vegetable', 'Carrot', 'Fruit', 'Banana']);
 });
 
 it('lets each group collapse its rows', function () {
