@@ -22,7 +22,8 @@ window.pgAlpine.data('pgActionGroup', () => ({
     show() {
         // Fixed, not absolute: the table container scrolls horizontally and would clip the menu.
         const trigger = this.$refs.trigger.getBoundingClientRect()
-        const right = window.innerWidth - trigger.right
+        // clientWidth, not innerWidth: a fixed element's right edge does not include the scrollbar.
+        const right = document.documentElement.clientWidth - trigger.right
 
         this.position = `position:fixed;top:${trigger.bottom + 4}px;right:${right}px`
         this.open = true
