@@ -119,7 +119,6 @@ return [
         'select_all' => 'Select all :total records',
         'select_all_matching' => 'Select all matching records',
         'all_selected' => 'All :total records are selected.',
-        'all_matching_selected' => 'All matching records are selected.',
         'clear' => 'Clear selection',
     ],
 ];

@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\{Builder as EloquentBuilder, Model};
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Pagination\AbstractPaginator;
+use Illuminate\Support\Collection;
 use Livewire\Attributes\Locked;
 use PowerComponents\Turbine\Components\Rules\RuleManager;
 use PowerComponents\Turbine\DataSource\ProcessDataSource;
@@ -22,7 +23,12 @@ trait Checkbox
 
     public bool $checkboxAll = false;
 
-    /** @var list<string> */
+    /**
+     * The ticked rows of the pages visited so far. After "Select all" it does not hold every record:
+     * bulk actions must read selectedKeys() or selectedRecordsQuery() instead.
+     *
+     * @var list<string>
+     */
     public array $checkboxValues = [];
 
     #[Locked]
@@ -35,10 +41,19 @@ trait Checkbox
     #[Locked]
     public string $selectedAllFingerprint = '';
 
+    /** How many records "Select all" took, without the ones a checkbox rule blocks. */
+    #[Locked]
+    public int $selectedAllCount = 0;
+
     public function selectAllRecords(): void
     {
         $this->selectedAllRecords = true;
         $this->selectedAllFingerprint = $this->selectionFingerprint();
+
+        $query = $this->selectedRecordsQuery();
+        $this->selectedAllCount = $query !== null
+            ? ($query instanceof EloquentBuilder ? $query->toBase() : $query)->getCountForPagination()
+            : count($this->selectedKeys());
 
         $this->renderGridPartials();
     }
@@ -67,7 +82,7 @@ trait Checkbox
 
     /**
      * The checkbox attribute of every selected record: the ticked rows, or, after "Select all", every
-     * record the grid's filters and search match. Prefer selectedRecordsQuery() for large tables.
+     * record the grid's filters and search match, except rows whose checkbox a rule hides or disables. Prefer selectedRecordsQuery() for large tables.
      *
      * @return list<string>
      */
@@ -81,18 +96,78 @@ trait Checkbox
 
         $keys = $query !== null
             ? $query->pluck($this->qualifiedCheckboxAttribute($query))
-            : collect((new ExportEngine())->prepareDataset($this, []))->pluck($this->checkboxAttribute);
+            : collect((new ExportEngine())->prepareDataset($this, []))->pluck($this->checkboxAttribute)->diff($this->blockedSelectionKeys());
 
         return array_values(array_map(fn (mixed $key): string => is_scalar($key) ? (string) $key : '', $keys->all()));
     }
 
     /**
      * A query for the selected records, unsorted and unpaginated, for bulk actions:
-     * `$this->selectedRecordsQuery()?->update([...])`. Null for collection and array datasources.
+     * `$this->selectedRecordsQuery()?->update([...])`. With checkbox rules, "Select all" reads every
+     * matching record to evaluate them. Null for collection and array datasources.
      *
      * @return EloquentBuilder<Model>|QueryBuilder|null
      */
     public function selectedRecordsQuery(): EloquentBuilder|QueryBuilder|null
+    {
+        $query = $this->matchingRecordsQuery();
+
+        if ($query === null) {
+            return null;
+        }
+
+        $attribute = $this->qualifiedCheckboxAttribute($query);
+
+        if (! $this->allRecordsSelected()) {
+            return $query->whereIn($attribute, $this->checkboxValues);
+        }
+
+        $blocked = $this->blockedKeysOf($query);
+
+        if (array_filter($blocked, is_string(...)) !== []) {
+            return $query->whereNotIn($attribute, $blocked);
+        }
+
+        /** @var Collection<int, mixed> $keys */
+        $keys = collect($blocked);
+
+        // Integers are inlined: databases cap the number of bound parameters.
+        ($query instanceof EloquentBuilder ? $query->getQuery() : $query)->whereIntegerNotInRaw($attribute, $keys);
+
+        return $query;
+    }
+
+    /**
+     * Keys of the matching records that "Select all" leaves out: a rule hides or disables their checkbox.
+     *
+     * @return list<int|string>
+     */
+    public function blockedSelectionKeys(): array
+    {
+        $query = $this->matchingRecordsQuery();
+
+        if ($query !== null) {
+            return $this->blockedKeysOf($query);
+        }
+
+        $resolver = new ActionsResolver($this);
+
+        /** @var list<int|string> $keys */
+        $keys = collect((new ExportEngine())->prepareDataset($this, []))
+            ->reject(fn (mixed $row): bool => $resolver->isRowSelectable($row, RuleManager::TYPE_CHECKBOX))
+            ->pluck($this->checkboxAttribute)
+            ->values()
+            ->all();
+
+        return $keys;
+    }
+
+    /**
+     * The rows the grid can show, unsorted and unpaginated.
+     *
+     * @return EloquentBuilder<Model>|QueryBuilder|null
+     */
+    private function matchingRecordsQuery(): EloquentBuilder|QueryBuilder|null
     {
         $datasource = ProcessDataSource::make($this)->resolveDatasource();
 
@@ -104,15 +179,45 @@ trait Checkbox
             return null;
         }
 
-        // The rows the grid can show: tab and scopes, then filters and search, then trash state.
+        // Tab and scopes, then filters and search, trash state and raw column conditions.
         /** @var EloquentBuilder<Model>|QueryBuilder $query */
-        $query = Turbine::applySoftDeletes($this, Turbine::applyFilters($this, $this->transformQuery($datasource)));
+        $query = Turbine::applyColumnRawQueries($this, Turbine::applySoftDeletes($this, Turbine::applyFilters($this, $this->transformQuery($datasource))));
 
-        if (! $this->allRecordsSelected()) {
-            $query->whereIn($this->qualifiedCheckboxAttribute($query), $this->checkboxValues);
+        return $query->reorder();
+    }
+
+    /**
+     * @param  EloquentBuilder<Model>|QueryBuilder  $query
+     * @return list<int|string>
+     */
+    private function blockedKeysOf(EloquentBuilder|QueryBuilder $query): array
+    {
+        if (! method_exists($this, 'actionRules')) {
+            return [];
         }
 
-        return $query;
+        $blocked = [];
+
+        foreach ((clone $query)->orderBy($this->qualifiedCheckboxAttribute($query))->lazy() as $row) {
+            $isBlocked = false;
+
+            // Not prepareActionRulesForRows(): it would write one cache entry per record. As there, the last rule wins.
+            foreach ((array) $this->actionRules($row) as $rule) {
+                $when = data_get($rule, 'rule.when');
+
+                if (data_get($rule, 'forAction') === RuleManager::TYPE_CHECKBOX && is_callable($when) && $when($row)) {
+                    $isBlocked = data_get($rule, 'rule.hide') || data_get($rule, 'rule.disable');
+                }
+            }
+
+            $key = data_get($row, $this->checkboxAttribute);
+
+            if ($isBlocked && (is_int($key) || is_string($key))) {
+                $blocked[] = $key;
+            }
+        }
+
+        return $blocked;
     }
 
     /** @param  EloquentBuilder<Model>|QueryBuilder  $query */
@@ -129,7 +234,7 @@ trait Checkbox
 
     private function selectionFingerprint(): string
     {
-        return md5(serialize([$this->search, $this->filters, $this->filterOperators, $this->activeTab, $this->softDeletes]));
+        return md5(serialize([$this->search, $this->filters, $this->filterOperators, $this->filterBuilder, $this->activeTab, $this->softDeletes]));
     }
 
     /**
@@ -191,7 +296,7 @@ trait Checkbox
         return $this;
     }
 
-    /** @return list<string> */
+    /** @return list<string> the ticked rows only; see selectedKeys() for "Select all" */
     public function checkedValues(): array
     {
         return $this->checkboxValues;

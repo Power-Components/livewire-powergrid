@@ -74,9 +74,16 @@ window.pgAlpine.data('pgSelectAll', () => ({
             this.$wire.checkboxAll = pageSelected
         }
 
-        if (!pageSelected && this.$wire.selectedAllRecords) {
+        // A page where rules block every row has nothing to untick.
+        if (total > 0 && !pageSelected && this.$wire.selectedAllRecords) {
             this.$wire.selectedAllRecords = false
         }
+
+        // $store.pgBulkActions.count() reports every selected record, not only the visited pages.
+        this.$store.pgBulkActions.setTotal(
+            this.$wire.tableName,
+            this.$wire.selectedAllRecords ? this.$wire.selectedAllCount : null,
+        )
     },
 }))
 

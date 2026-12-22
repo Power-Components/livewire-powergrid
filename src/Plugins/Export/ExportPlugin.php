@@ -256,7 +256,9 @@ class ExportPlugin extends PluginBase
             return $this->runOnQueue($exportableClass, $exportType);
         }
 
-        if (count($this->component->checkboxValues) === 0 && $selected) {
+        $allSelected = $selected && $this->component->allRecordsSelected();
+
+        if (count($this->component->checkboxValues) === 0 && $selected && ! $allSelected) {
             return false;
         }
 
@@ -265,12 +267,16 @@ class ExportPlugin extends PluginBase
 
         /** @var array<string, mixed> $exportOptions */
         $exportOptions = (array) data_get($this->component->setUp, 'exportable', []);
-        // "Select all" covers every record the filters match, which is what an unselected export exports.
-        if ($selected && ! $this->component->allRecordsSelected()) {
+
+        if ($selected && ! $allSelected) {
             $exportOptions['selectedKeys'] = $this->component->checkboxValues;
         }
 
-        $exportEngine = new ExportEngine();
+        // "Select all" covers every record the filters match, except the ones a checkbox rule blocks.
+        $blockedKeys = $allSelected ? $this->component->blockedSelectionKeys() : [];
+        $exportEngine = $blockedKeys === []
+            ? new ExportEngine()
+            : new ExportEngineWithout($blockedKeys, $this->component->checkboxAttribute);
 
         if ($customExportableClass = $this->getCustomExportableClass($exportType)) {
             /** @var Export&ExportInterface $exporter */

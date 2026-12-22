@@ -35,9 +35,7 @@
                 </button>
             </span>
             <span x-show="$wire.selectedAllRecords">
-                {{ $total === null
-                    ? __('livewire-powergrid::datatable.selection.all_matching_selected')
-                    : __('livewire-powergrid::datatable.selection.all_selected', ['total' => number_format($total)]) }}
+                {{ __('livewire-powergrid::datatable.selection.all_selected', ['total' => number_format($__partial->selectedAllCount)]) }}
                 <button
                     type="button"
                     wire:click="clearSelection"

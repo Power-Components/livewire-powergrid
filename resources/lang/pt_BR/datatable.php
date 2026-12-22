@@ -92,7 +92,6 @@ return [
         'select_all' => 'Selecionar todos os :total registros',
         'select_all_matching' => 'Selecionar todos os registros encontrados',
         'all_selected' => 'Todos os :total registros estão selecionados.',
-        'all_matching_selected' => 'Todos os registros encontrados estão selecionados.',
         'clear' => 'Limpar seleção',
     ],
 ];
