@@ -253,6 +253,17 @@ it('does not mount filter fields until the panel is loaded', function () {
         ->and($html)->not->toContain('draftFilters.name.value');
 });
 
+it('prefetches lazy fields on intent and shows one placeholder per filter until they load', function () {
+    $test = Livewire::test(dropdownComponent('dropdown-prefetch')::class);
+    $placeholder = '<div class="'.theme('filter.dropdown.skeleton').'" aria-hidden="true"></div>';
+    $filters = count($test->instance()->filters());
+
+    expect($test->html())->toContain('x-on:pointerenter.once="prefetch()"')
+        ->and($test->html())->toContain('x-on:focus.once="prefetch()"')
+        ->and(substr_count($test->html(), $placeholder))->toBe($filters)
+        ->and(substr_count($test->call('loadFilterPanel')->html(), $placeholder))->toBe(0);
+});
+
 it('renders deferred draftFilters bindings and no live handler in dropdown mode', function () {
     $test = Livewire::test(dropdownComponent('dropdown-html')::class)
         ->call('loadFilterPanel');

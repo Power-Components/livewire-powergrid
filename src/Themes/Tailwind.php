@@ -252,6 +252,7 @@ class Tailwind extends Theme
                     'title' => 'text-base font-semibold text-zinc-800 dark:text-zinc-100',
                     'body' => 'min-h-0 flex-1 overflow-y-auto px-4 py-3',
                     'grid' => 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4',
+                    'skeleton' => 'h-15 animate-pulse rounded-md bg-zinc-100 dark:bg-zinc-700/50',
                     'footer' => 'flex shrink-0 items-center justify-end gap-2 border-t border-zinc-200 px-4 py-3 dark:border-zinc-700',
                     'reset' => 'text-sm font-medium text-red-500 transition hover:text-red-600',
                     'clear' => 'rounded-lg border border-zinc-200 bg-white px-3 py-1.5 text-sm font-medium text-zinc-700 transition hover:bg-zinc-50 dark:border-zinc-600 dark:bg-zinc-700 dark:text-zinc-200 dark:hover:bg-zinc-600',

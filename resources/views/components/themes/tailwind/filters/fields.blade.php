@@ -91,5 +91,10 @@
             @endif
         </div>
         @endforeach
+    @elseif ($__partial && $__partial->usesFilterDropdown())
+        {{-- The dropdown opens before its lazy fields arrive: one placeholder per filter keeps the panel's size. --}}
+        @foreach ($sortedFilters as $column)
+            <div class="{{ theme('filter.dropdown.skeleton') }}" aria-hidden="true"></div>
+        @endforeach
     @endif
 </div>
