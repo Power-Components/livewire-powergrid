@@ -180,6 +180,17 @@ abstract class PluginBase
         return $html;
     }
 
+    /**
+     * Inline pg-alpine.js: plugin scripts call window.pgAlpine, and the app's
+     * Vite bundle that defines it is a deferred module that runs after them.
+     */
+    public static function renderAlpineRuntime(): string
+    {
+        $source = self::readAsset(dirname(__DIR__, 2).'/resources/js/pg-alpine.js');
+
+        return $source !== '' ? '<script>'.$source.'</script>' : '';
+    }
+
     private static function readAsset(string $file): string
     {
         return self::$assetCache[$file] ??= is_file($file)

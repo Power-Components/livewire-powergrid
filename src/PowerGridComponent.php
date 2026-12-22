@@ -279,7 +279,7 @@ class PowerGridComponent extends Component implements Context
             $html .= $plugin->renderAssets();
         }
 
-        return $html;
+        return str_contains($html, '<script>') ? PluginBase::renderAlpineRuntime().$html : $html;
     }
 
     public function boot(): void
