@@ -9,6 +9,7 @@ use Illuminate\Support;
 use Illuminate\Support\{Collection, Str};
 use Illuminate\Support\Facades\Bus;
 use Livewire\Attributes\Locked;
+use Livewire\Features\SupportLockedProperties\CannotUpdateLockedPropertyException;
 use PowerComponents\LivewirePowerGrid\Components\Exports\Export;
 use PowerComponents\LivewirePowerGrid\{Components\SetUp\Exportable,
     DataSource\DataTransformer,
@@ -45,6 +46,16 @@ trait WithExport
     public string $exportableJobClass = ExportJob::class;
 
     public bool $batchErrors = false;
+
+    // Trait hook: Livewire runs it on every client update, even when the component declares its own updatingSetUp().
+    public function updatingWithExport(string $property): void
+    {
+        if ($property === 'setUp'
+            || $property === 'setUp.exportable'
+            || str_starts_with($property, 'setUp.exportable.')) {
+            throw new CannotUpdateLockedPropertyException($property);
+        }
+    }
 
     public function getExportBatchProperty(): ?Batch
     {
@@ -135,7 +146,7 @@ trait WithExport
         $offset = 0;
 
         for ($i = 1; $i <= $queueCount; $i++) {
-            $fileName = Str::kebab(strval(data_get($this->setUp, 'exportable.fileName'))).
+            $fileName = Str::kebab(basename(str_replace('\\', '/', strval(data_get($this->setUp, 'exportable.fileName'))))).
                 '-'.round(($offset + 1), 2).
                 '-'.round(($offset + $perPage), 2).
                 '-'.$this->getId().

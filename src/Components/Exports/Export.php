@@ -22,7 +22,7 @@ class Export
 
     public function fileName(string $name): Export
     {
-        $this->fileName = $name;
+        $this->fileName = basename(str_replace('\\', '/', $name));
 
         return $this;
     }

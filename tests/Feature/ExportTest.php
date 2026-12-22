@@ -2,6 +2,7 @@
 
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
+use Livewire\Features\SupportLockedProperties\CannotUpdateLockedPropertyException;
 use OpenSpout\Reader\XLSX\Reader;
 use PowerComponents\LivewirePowerGrid\{Button, Column, Components\SetUp\Exportable, PowerGridFields};
 use PowerComponents\LivewirePowerGrid\Facades\PowerGrid;
@@ -88,6 +89,51 @@ it('properly does not export csv data without selected data', function () {
 
     expect()->notToBeFileDownloaded($component);
 })->requiresOpenSpout();
+
+it('prevents the client from changing the export options', function (string $property, mixed $payload) {
+    expect(fn () => livewire(ExportTable::class)->set($property, $payload))
+        ->toThrow(CannotUpdateLockedPropertyException::class);
+})->with([
+    'file name' => ['setUp.exportable.fileName', '../outside'],
+    'delete file after send' => ['setUp.exportable.deleteFileAfterSend', false],
+    'batch export queues' => ['setUp.exportable.batchExport.queues', 2],
+    'whole exportable' => ['setUp.exportable', ['fileName' => '../outside']],
+    'whole setUp' => ['setUp', ['exportable' => ['fileName' => '../outside']]],
+]);
+
+it('still lets the client change the per page value of an exportable table', function () {
+    livewire(ExportTable::class)
+        ->set('setUp.footer.perPage', '25')
+        ->assertSet('setUp.footer.perPage', '25');
+});
+
+$exportWithPathInFileName = new class() extends ExportTable
+{
+    public function setUp(): array
+    {
+        return [
+            PowerGrid::exportable('../outside')
+                ->deleteFileAfterSend(false)
+                ->type(Exportable::TYPE_CSV),
+        ];
+    }
+};
+
+it('keeps the export file inside storage when the file name has a path', function (string $component) {
+    try {
+        livewire($component)
+            ->call('exportToCsv', false)
+            ->assertFileDownloaded('outside.csv');
+
+        expect(file_exists(storage_path('outside.csv')))->toBeTrue()
+            ->and(file_exists(storage_path('../outside.csv')))->toBeFalse();
+    } finally {
+        @unlink(storage_path('outside.csv'));
+        @unlink(storage_path('../outside.csv'));
+    }
+})->with([
+    'path in file name' => [$exportWithPathInFileName::class],
+])->requiresOpenSpout();
 
 $exportWithAction = new class() extends ExportTable
 {
