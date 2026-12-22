@@ -3,11 +3,16 @@
 namespace PowerComponents\LivewirePowerGrid\Concerns;
 
 use Exception;
-use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\{Builder as EloquentBuilder, Model};
+use Illuminate\Database\Eloquent\Relations\Relation;
+use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Pagination\AbstractPaginator;
 use Livewire\Attributes\Locked;
 use PowerComponents\Turbine\Components\Rules\RuleManager;
+use PowerComponents\Turbine\DataSource\ProcessDataSource;
+use PowerComponents\Turbine\Export\ExportEngine;
 use PowerComponents\Turbine\Support\Actions\ActionsResolver;
+use PowerComponents\Turbine\Turbine;
 use stdClass;
 use Throwable;
 
@@ -22,6 +27,110 @@ trait Checkbox
 
     #[Locked]
     public string $checkboxAttribute = 'id';
+
+    /** Every record the current filters and search match is selected, on every page. Read it with allRecordsSelected(). */
+    public bool $selectedAllRecords = false;
+
+    /** The filters, search, tab and trash state the selection was made under: a change drops it. */
+    #[Locked]
+    public string $selectedAllFingerprint = '';
+
+    public function selectAllRecords(): void
+    {
+        $this->selectedAllRecords = true;
+        $this->selectedAllFingerprint = $this->selectionFingerprint();
+
+        $this->renderGridPartials();
+    }
+
+    public function clearSelection(): void
+    {
+        $this->selectedAllRecords = false;
+        $this->selectedAllFingerprint = '';
+        $this->checkboxAll = false;
+        $this->checkboxValues = [];
+
+        $this->dispatch('pgBulkActions::clear', $this->tableName);
+
+        $this->renderGridPartials();
+    }
+
+    public function allRecordsSelected(): bool
+    {
+        if ($this->selectedAllRecords && $this->selectedAllFingerprint !== $this->selectionFingerprint()) {
+            $this->selectedAllRecords = false;
+            $this->selectedAllFingerprint = '';
+        }
+
+        return $this->selectedAllRecords;
+    }
+
+    /**
+     * The checkbox attribute of every selected record: the ticked rows, or, after "Select all", every
+     * record the grid's filters and search match. Prefer selectedRecordsQuery() for large tables.
+     *
+     * @return list<string>
+     */
+    public function selectedKeys(): array
+    {
+        if (! $this->allRecordsSelected()) {
+            return $this->checkboxValues;
+        }
+
+        $query = $this->selectedRecordsQuery();
+
+        $keys = $query !== null
+            ? $query->pluck($this->qualifiedCheckboxAttribute($query))
+            : collect((new ExportEngine())->prepareDataset($this, []))->pluck($this->checkboxAttribute);
+
+        return array_values(array_map(fn (mixed $key): string => is_scalar($key) ? (string) $key : '', $keys->all()));
+    }
+
+    /**
+     * A query for the selected records, unsorted and unpaginated, for bulk actions:
+     * `$this->selectedRecordsQuery()?->update([...])`. Null for collection and array datasources.
+     *
+     * @return EloquentBuilder<Model>|QueryBuilder|null
+     */
+    public function selectedRecordsQuery(): EloquentBuilder|QueryBuilder|null
+    {
+        $datasource = ProcessDataSource::make($this)->resolveDatasource();
+
+        if ($datasource instanceof Relation) {
+            $datasource = $datasource->getQuery();
+        }
+
+        if (! $datasource instanceof EloquentBuilder && ! $datasource instanceof QueryBuilder) {
+            return null;
+        }
+
+        // The rows the grid can show: tab and scopes, then filters and search, then trash state.
+        /** @var EloquentBuilder<Model>|QueryBuilder $query */
+        $query = Turbine::applySoftDeletes($this, Turbine::applyFilters($this, $this->transformQuery($datasource)));
+
+        if (! $this->allRecordsSelected()) {
+            $query->whereIn($this->qualifiedCheckboxAttribute($query), $this->checkboxValues);
+        }
+
+        return $query;
+    }
+
+    /** @param  EloquentBuilder<Model>|QueryBuilder  $query */
+    private function qualifiedCheckboxAttribute(EloquentBuilder|QueryBuilder $query): string
+    {
+        if (str_contains($this->checkboxAttribute, '.')) {
+            return $this->checkboxAttribute;
+        }
+
+        $table = $query instanceof EloquentBuilder ? $query->getModel()->getTable() : $query->from;
+
+        return is_string($table) && $table !== '' ? $table.'.'.$this->checkboxAttribute : $this->checkboxAttribute;
+    }
+
+    private function selectionFingerprint(): string
+    {
+        return md5(serialize([$this->search, $this->filters, $this->filterOperators, $this->activeTab, $this->softDeletes]));
+    }
 
     /**
      * @throws Exception|Throwable

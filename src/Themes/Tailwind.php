@@ -104,7 +104,7 @@ class Tailwind extends Theme
     /** @return array<string, mixed> */
     public function table(): array
     {
-        return $this->section('table', fn (Components\Table $table) => $table
+        $table = $this->section('table', fn (Components\Table $table) => $table
             ->layout(fn (Components\Layout $layout) => $layout
                 ->container('overflow-x-auto relative border-t border-zinc-200 dark:bg-zinc-700 dark:border-zinc-600')
                 ->table('min-w-full dark:!bg-zinc-800')
@@ -138,6 +138,12 @@ class Tailwind extends Theme
                 ->input('form-radio rounded-full transition ease-in-out duration-100')
             )
         );
+
+        return array_replace_recursive($table, ['table' => ['select_all' => [
+            'tr' => 'bg-accent-50/60 dark:bg-zinc-700/60',
+            'td' => 'px-3 py-2 text-start text-sm text-zinc-700 dark:text-zinc-200',
+            'button' => 'ms-1 font-medium text-accent-700 underline underline-offset-2 hover:text-accent-800 dark:text-accent-300',
+        ]]]);
     }
 
     /** @return array<string, mixed> */

@@ -347,6 +347,11 @@ class PowerGridComponent extends Component implements Context
     {
         $this->checkboxAll = false;
 
+        if ($this->allRecordsSelected()) {
+            // Every page is selected: tick the new page's rows too.
+            $this->selectCheckboxAll(true);
+        }
+
         $this->renderGridPartials();
     }
 

@@ -114,4 +114,12 @@ return [
         'help' => 'Search filters',
         'hint' => 'Type key:value in the search. Compare with > >= < <=, use a..b for a range, a,b for any of, and -key:value to exclude. Click an example to add it.',
     ],
+    'selection' => [
+        'page_selected' => 'All records on this page are selected.',
+        'select_all' => 'Select all :total records',
+        'select_all_matching' => 'Select all matching records',
+        'all_selected' => 'All :total records are selected.',
+        'all_matching_selected' => 'All matching records are selected.',
+        'clear' => 'Clear selection',
+    ],
 ];

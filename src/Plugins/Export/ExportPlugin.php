@@ -265,7 +265,8 @@ class ExportPlugin extends PluginBase
 
         /** @var array<string, mixed> $exportOptions */
         $exportOptions = (array) data_get($this->component->setUp, 'exportable', []);
-        if ($selected) {
+        // "Select all" covers every record the filters match, which is what an unselected export exports.
+        if ($selected && ! $this->component->allRecordsSelected()) {
             $exportOptions['selectedKeys'] = $this->component->checkboxValues;
         }
 
