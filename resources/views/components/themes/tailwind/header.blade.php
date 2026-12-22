@@ -18,7 +18,7 @@
 
         {{-- Right: built-in controls grouped next to the search box.
              Order: columns / export & plugins / filter — filter sits glued to search. --}}
-        <div class="{{ theme('header.layout.sub_container') }} flex flex-row flex-wrap items-center gap-2 w-full mt-2 md:mt-0 md:max-w-xl {{ $__partial->headerControlsAlignClass() }}">
+        <div class="{{ theme('header.layout.sub_container') }} flex flex-row flex-wrap items-center gap-2 w-full md:w-auto mt-2 md:mt-0 md:max-w-xl {{ $__partial->headerControlsAlignClass() }}">
             @includeIf(theme_view('header.toggle-columns'), ['__partial' => $__partial])
             {!! $__partial->renderPluginZone('header') !!}
             <div class="relative flex flex-1 min-w-0 flex-row items-center gap-2">
@@ -32,7 +32,7 @@
                         'tableName' => $tableName,
                     ])
                 @endif
-                <div class="flex-1 min-w-0">
+                <div class="min-w-0 flex-1 md:flex-none md:w-64">
                     @include(theme_view('header.search'), ['__partial' => $__partial])
                 </div>
             </div>
