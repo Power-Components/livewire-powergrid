@@ -49,8 +49,8 @@
                     $linkAttributes = [];
                     if ($rowUrl !== null) {
                         $class .= ' ' . theme('table.layout.tr_clickable');
-                        // e(): the row bag is rendered unescaped
-                        $linkAttributes = ['x-pg-row-link' => true, 'data-pg-row-url' => e($rowUrl), 'tabindex' => '0'];
+                        // Escaped here and marked as HTML, so rowAttributes() never escapes it twice.
+                        $linkAttributes = ['x-pg-row-link' => true, 'data-pg-row-url' => new \Illuminate\Support\HtmlString(e($rowUrl)), 'tabindex' => '0'];
                     }
                 @endphp
 
