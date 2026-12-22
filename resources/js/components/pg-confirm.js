@@ -11,6 +11,7 @@ const openConfirm = (dialog, el, action, instead) => {
     const accept = dialog.querySelector('[data-pg-confirm-accept]')
 
     dialog.querySelector('[data-pg-confirm-message]').textContent = question || 'Are you sure?'
+    accept.className = el.hasAttribute('data-pg-confirm-danger') ? accept.dataset.dangerClass : accept.dataset.class
     input.hidden = !isPrompt
     input.value = ''
     accept.disabled = isPrompt

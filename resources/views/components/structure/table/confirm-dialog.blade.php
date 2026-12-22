@@ -26,6 +26,8 @@
                 type="submit"
                 value="confirm"
                 data-pg-confirm-accept
+                data-class="{{ theme('table.confirm_dialog.confirm') }}"
+                data-danger-class="{{ theme('table.confirm_dialog.confirm_danger') }}"
                 class="{{ theme('table.confirm_dialog.confirm') }}"
             >@lang('livewire-powergrid::datatable.buttons_macros.confirm.confirm')</button>
             <button

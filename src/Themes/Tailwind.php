@@ -147,6 +147,7 @@ class Tailwind extends Theme
             'actions' => 'flex flex-row-reverse justify-start gap-2 border-t border-zinc-100 px-5 py-3 dark:border-zinc-700',
             'cancel' => 'rounded-md border border-zinc-300 bg-white px-3 py-1.5 text-sm font-medium text-zinc-700 hover:bg-zinc-50 dark:border-zinc-600 dark:bg-zinc-700 dark:text-zinc-200 dark:hover:bg-zinc-600',
             'confirm' => 'rounded-md bg-accent px-3 py-1.5 text-sm font-medium text-accent-foreground hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50',
+            'confirm_danger' => 'rounded-md bg-red-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-50',
         ]]]);
     }
 

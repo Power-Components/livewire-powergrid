@@ -28,7 +28,7 @@ it('renders one themed confirm dialog per table, and keeps wire:confirm as the f
         {
             return [
                 Button::add('delete')->slot('Delete')->confirm('Delete "it"?')->dispatch('delete', ['id' => $row->id]),
-                Button::add('wipe')->slot('Wipe')->confirmPrompt('Type it', 'WIPE')->dispatch('wipe', ['id' => $row->id]),
+                Button::add('wipe')->slot('Wipe')->confirmPrompt('Type it', 'WIPE', danger: true)->dispatch('wipe', ['id' => $row->id]),
             ];
         }
     };
@@ -40,5 +40,8 @@ it('renders one themed confirm dialog per table, and keeps wire:confirm as the f
         ->toContain('>Cancel</button>')
         ->toContain('>Confirm</button>')
         ->toContain('wire:confirm="Delete &quot;it&quot;?"')
-        ->toContain('wire:confirm.prompt="Type it | WIPE"');
+        ->toContain('wire:confirm.prompt="Type it | WIPE"')
+        ->toContain('data-danger-class="rounded-md bg-red-600')
+        // Only the two "Wipe" buttons opt in.
+        ->and(substr_count($html, 'data-pg-confirm-danger="true"'))->toBe(2);
 });
