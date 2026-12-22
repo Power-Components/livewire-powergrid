@@ -195,6 +195,15 @@ class PowerGridComponent extends Component implements Context
     }
 
     /**
+     * The URL a row opens when clicked; null keeps the row inert. Links, buttons, inputs and other
+     * interactive elements in the row keep their own click. Ctrl/Cmd or middle click opens a new tab.
+     */
+    public function rowUrl(object $row): ?string
+    {
+        return null;
+    }
+
+    /**
      * @param  ComponentAttributeBag  $attributes  the row's base bag (class, wire:key, ...)
      */
     public function rowAttributes(object $row, ComponentAttributeBag $attributes): ComponentAttributeBag

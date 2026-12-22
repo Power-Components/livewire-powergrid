@@ -100,6 +100,13 @@ class Layout
         return $this;
     }
 
+    public function trClickable(string $trClickable): self
+    {
+        $this->properties['trClickable'] = $trClickable;
+
+        return $this;
+    }
+
     public function trStriped(string $trStriped): self
     {
         $this->properties['trStriped'] = $trStriped;

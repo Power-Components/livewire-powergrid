@@ -45,12 +45,20 @@
                     } else {
                         $class .= ' ' . theme('table.layout.tr_not_striped');
                     }
+                    $rowUrl = $__partial->rowUrl($row);
+                    $linkAttributes = [];
+                    if ($rowUrl !== null) {
+                        $class .= ' ' . theme('table.layout.tr_clickable');
+                        // e(): the row bag is rendered unescaped
+                        $linkAttributes = ['x-pg-row-link' => true, 'data-pg-row-url' => e($rowUrl), 'tabindex' => '0'];
+                    }
                 @endphp
 
                 <tr {{ $__partial->rowAttributes($row, new \Illuminate\View\ComponentAttributeBag([
                     'wire:key' => 'row-' . $rowId,
                     'data-pg-row-id' => $rowId,
                     'class' => $class,
+                    ...$linkAttributes,
                 ])) }}>
                     @if ($rowRenderer)
                         {!! $rowRenderer->render($row, $loop->index + 1, null, null, $rowId) !!}
