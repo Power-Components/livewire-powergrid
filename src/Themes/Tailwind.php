@@ -104,7 +104,7 @@ class Tailwind extends Theme
     /** @return array<string, mixed> */
     public function table(): array
     {
-        return $this->section('table', fn (Components\Table $table) => $table
+        $table = $this->section('table', fn (Components\Table $table) => $table
             ->layout(fn (Components\Layout $layout) => $layout
                 ->container('overflow-x-auto relative border-t border-zinc-200 dark:bg-zinc-700 dark:border-zinc-600')
                 ->table('min-w-full dark:!bg-zinc-800')
@@ -138,6 +138,16 @@ class Tailwind extends Theme
                 ->input('form-radio rounded-full transition ease-in-out duration-100')
             )
         );
+
+        return array_replace_recursive($table, ['table' => ['confirm_dialog' => [
+            'dialog' => 'm-auto w-full max-w-md rounded-lg border border-zinc-200 bg-white p-0 text-zinc-800 shadow-xl backdrop:bg-zinc-900/40 dark:border-zinc-600 dark:bg-zinc-800 dark:text-zinc-200',
+            'body' => 'p-5',
+            'message' => 'whitespace-pre-line text-sm',
+            'input' => 'mt-3 block w-full rounded-md border border-zinc-300 bg-white px-3 py-2 text-sm focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent dark:border-zinc-600 dark:bg-zinc-700',
+            'actions' => 'flex flex-row-reverse justify-start gap-2 border-t border-zinc-100 px-5 py-3 dark:border-zinc-700',
+            'cancel' => 'rounded-md border border-zinc-300 bg-white px-3 py-1.5 text-sm font-medium text-zinc-700 hover:bg-zinc-50 dark:border-zinc-600 dark:bg-zinc-700 dark:text-zinc-200 dark:hover:bg-zinc-600',
+            'confirm' => 'rounded-md bg-accent px-3 py-1.5 text-sm font-medium text-accent-foreground hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50',
+        ]]]);
     }
 
     /** @return array<string, mixed> */

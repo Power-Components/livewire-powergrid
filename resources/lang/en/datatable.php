@@ -105,6 +105,8 @@ return [
     'buttons_macros' => [
         'confirm' => [
             'message' => 'Are you sure you want to perform this action?',
+            'cancel' => 'Cancel',
+            'confirm' => 'Confirm',
         ],
         'confirm_prompt' => [
             'message' => "Are you sure you want to perform this action? \n\n Enter :confirmValue to confirm.",
