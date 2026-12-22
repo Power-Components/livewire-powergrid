@@ -94,7 +94,8 @@ class ToggleablePlugin extends PluginBase
         $field = is_string($field) ? $field : '';
 
         $rawValue = data_get($row, $field);
-        $value = is_numeric($rawValue) ? (int) $rawValue : 0;
+        // Boolean casts (true/false) and numeric columns (1/0, "1"/"0") both drive the switch.
+        $value = is_bool($rawValue) || is_numeric($rawValue) ? (int) $rawValue : 0;
 
         $default = data_get($column, 'pluginData.toggleable.default');
         $default = is_array($default) ? $default : [];
