@@ -74,7 +74,7 @@ it('orders the groups descending', function () {
 it('lets each group collapse its rows', function () {
     $html = Livewire::test(groupingTable())->html();
 
-    $fruit = md5('Fruit');
+    $fruit = md5('fruit');
 
     expect($html)->toContain('x-data="{ collapsed: {} }"')
         ->and(substr_count($html, "x-show=\"!collapsed['{$fruit}']\""))->toBe(2)
@@ -100,4 +100,53 @@ it('renders no group rows without groupBy', function () {
     Livewire::test(groupingTable(), ['groupBy' => ''])
         ->assertDontSeeHtml('data-pg-group')
         ->assertDontSeeHtml('collapsed');
+});
+
+it('keeps one group when the database sorts without regard to case', function () {
+    Schema::dropIfExists('group_items');
+    DB::statement('create table group_items (id integer primary key, name text, kind text collate nocase)');
+    DB::table('group_items')->insert([
+        ['name' => 'Apple', 'kind' => 'Fruit'],
+        ['name' => 'Banana', 'kind' => 'fruit'],
+        ['name' => 'Cherry', 'kind' => 'Fruit'],
+        ['name' => 'Carrot', 'kind' => 'Vegetable'],
+    ]);
+
+    $html = Livewire::test(groupingTable(), ['sortField' => 'name'])->html();
+
+    expect(substr_count($html, 'data-pg-group'))->toBe(2);
+})->skip(fn () => DB::getDriverName() !== 'sqlite', 'Uses a SQLite collation');
+
+it('gives each run of a repeated label its own key', function () {
+    $component = new class() extends PowerGridComponent
+    {
+        public string $tableName = 'grouping-runs';
+
+        public string $groupBy = 'kind';
+
+        public function datasource()
+        {
+            return collect([['id' => 1, 'kind' => 'a1'], ['id' => 2, 'kind' => 'b1'], ['id' => 3, 'kind' => 'c1']]);
+        }
+
+        public function groupLabel(object $row): string
+        {
+            return data_get($row, 'kind') === 'b1' ? 'Other' : 'Same';
+        }
+
+        public function fields(): PowerGridFields
+        {
+            return PowerGrid::fields()->add('id')->add('kind');
+        }
+
+        public function columns(): array
+        {
+            return [Column::make('Kind', 'kind')];
+        }
+    };
+
+    preg_match_all('/wire:key="(pg-group-[^"]+)"/', Livewire::test($component::class)->html(), $keys);
+
+    expect($keys[1])->toHaveCount(3)
+        ->and(array_unique($keys[1]))->toHaveCount(3);
 });

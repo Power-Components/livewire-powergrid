@@ -14,6 +14,7 @@
     $hasDetail = isset($__partial->setUp['detail']);
     $grouping = $__partial->groupingActive();
     $previousGroup = null;
+    $groupRuns = [];
 @endphp
 <tbody
     wire:partial="pg-tbody-{{ $tableName }}"
@@ -44,20 +45,23 @@
                     $groupAttributes = [];
                     if ($grouping) {
                         $groupLabel = $__partial->groupLabel($row);
-                        $groupKey = md5($groupLabel);
+                        // Case-insensitive databases sort "Fruit" and "fruit" as the same value, mixed together.
+                        $group = mb_strtolower($groupLabel);
+                        $startsGroup = $group !== $previousGroup;
+                        $previousGroup = $group;
+                        // A label can come back later (accents, custom groupLabel()): each run needs its own key.
+                        $groupRuns[$group] = ($groupRuns[$group] ?? 0) + (int) $startsGroup;
+                        $groupKey = md5($group . ($groupRuns[$group] > 1 ? '-' . $groupRuns[$group] : ''));
                         $groupAttributes = ['x-show' => "!collapsed['{$groupKey}']"];
                     }
                 @endphp
 
-                @if ($grouping && $groupLabel !== $previousGroup)
+                @if ($grouping && $startsGroup)
                     @include(theme_view('table.group-header'), [
                         '__partial' => $__partial,
                         'label' => $groupLabel,
                         'groupKey' => $groupKey,
                     ])
-                    @php
-                        $previousGroup = $groupLabel;
-                    @endphp
                 @endif
 
                 @php
