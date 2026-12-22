@@ -146,3 +146,36 @@ describe('toggleable – label fallback', function () {
             ->toContain('Inactive');  // row with status = 0
     });
 });
+
+describe('toggleable – boolean values', function () {
+    it('renders true/false from a boolean field (e.g. a model boolean cast)', function () {
+        $component = new class() extends PowerGridComponent
+        {
+            public string $tableName = 'toggleable-bool';
+
+            public function datasource()
+            {
+                return collect([['id' => 1, 'active' => true], ['id' => 2, 'active' => false]]);
+            }
+
+            public function fields(): PowerGridFields
+            {
+                return PowerGrid::fields()->add('id')->add('active');
+            }
+
+            public function columns(): array
+            {
+                return [
+                    Column::make('Id', 'id'),
+                    Column::make('Active', 'active')->toggleable(),
+                ];
+            }
+        };
+
+        $html = Livewire::test($component::class)->html();
+
+        expect($html)
+            ->toContain('{&quot;id&quot;:1,&quot;isHidden&quot;:false,&quot;tableName&quot;:&quot;toggleable-bool&quot;,&quot;field&quot;:&quot;active&quot;,&quot;toggle&quot;:1')
+            ->toContain('{&quot;id&quot;:2,&quot;isHidden&quot;:false,&quot;tableName&quot;:&quot;toggleable-bool&quot;,&quot;field&quot;:&quot;active&quot;,&quot;toggle&quot;:0');
+    });
+});

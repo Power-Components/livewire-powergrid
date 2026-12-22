@@ -62,7 +62,7 @@ it('pages through the rows by cursor', function () {
 
         expect($html)->not->toContain('class="font-semibold total"');
 
-        preg_match_all('/<div>(Coxinha|Pastel|Sushi|Pizza|Ramen)<\/div>/', $html, $rows);
+        preg_match_all('/>(Coxinha|Pastel|Sushi|Pizza|Ramen)<\/td>/', $html, $rows);
         $seen = [...$seen, ...$rows[1]];
 
         preg_match_all("/setPage\\('([^']+)','page'\\)/", $html, $links);
@@ -92,7 +92,7 @@ it('starts over from the first page when the sort changes', function () {
     preg_match("/setPage\\('([^']+)','page'\\)/", $component->html(), $next);
     $component->call('setPage', $next[1], 'page')->call('sortBy', 'name');
 
-    preg_match_all('/<div>(Coxinha|Pastel|Sushi|Pizza|Ramen)<\/div>/', $component->html(), $rows);
+    preg_match_all('/>(Coxinha|Pastel|Sushi|Pizza|Ramen)<\/td>/', $component->html(), $rows);
 
     preg_match("/setPage\\('([^']+)','page'\\)/", $component->html(), $next);
 
@@ -111,7 +111,7 @@ it('walks back to the first rows with the previous cursor', function () {
 
     $component->call('setPage', $link(true), 'page')->call('setPage', $link(false), 'page');
 
-    preg_match_all('/<div>(Coxinha|Pastel|Sushi|Pizza|Ramen)<\/div>/', $component->html(), $rows);
+    preg_match_all('/>(Coxinha|Pastel|Sushi|Pizza|Ramen)<\/td>/', $component->html(), $rows);
 
     expect($rows[1])->toBe(['Coxinha', 'Pastel'])
         ->and($link(false))->toBeNull()

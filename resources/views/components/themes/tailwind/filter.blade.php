@@ -29,6 +29,8 @@
     <button
         type="button"
         x-on:click="toggle()"
+        x-on:pointerenter.once="prefetch()"
+        x-on:focus.once="prefetch()"
         data-cy="filter-dropdown-trigger"
         title="{{ $element['title'] }}"
         aria-label="{{ $element['title'] }}"

@@ -88,8 +88,7 @@ it('add contentClasses on column using array', function () {
 
     Livewire::test($component::class)
         ->assertSeeHtmlInOrder([
-            '<div>Dish 1</div>',
-            '</span>',
+            'data-column="name">Dish 1</td>',
             '<span class=" bg-custom-500">',
             '<div>Dish 2</div>',
         ]);

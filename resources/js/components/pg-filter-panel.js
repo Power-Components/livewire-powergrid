@@ -14,6 +14,7 @@ const OPEN_OVERLAYS = '.flatpickr-calendar.open, .ts-wrapper.dropdown-active, .s
 window.pgAlpine.data('pgFilterPanel', () => ({
     open: false,
     pressedInside: false,
+    loading: null,
 
     init() {
         this.ensureDraftObject()
@@ -132,16 +133,32 @@ window.pgAlpine.data('pgFilterPanel', () => ({
         }
     },
 
-    async toggle() {
-        if (!this.$wire.filterPanelLoaded) {
-            await this.$wire.loadFilterPanel()
-            this.ensureDraftObject()
-            this.open = true
-
-            return
+    // Fetch the lazy filter fields once; hover/focus on the trigger calls it ahead of the click.
+    prefetch() {
+        if (this.$wire.filterPanelLoaded) {
+            return Promise.resolve()
         }
 
+        this.loading ??= this.$wire.loadFilterPanel()
+            .then(() => {
+                this.ensureDraftObject()
+
+                if (this.open) {
+                    this.$nextTick(() => this.positionPanel())
+                }
+            })
+            .finally(() => { this.loading = null })
+
+        return this.loading
+    },
+
+    // Open at once; fields still loading show a placeholder until the request returns.
+    async toggle() {
         this.open = !this.open
+
+        if (this.open) {
+            await this.prefetch()
+        }
     },
 
     badgeCount() {
@@ -174,6 +191,11 @@ window.pgAlpine.data('pgFilterPanel', () => ({
     },
 
     apply() {
+        // No fields yet means an empty draft, which would wipe the active filters.
+        if (!this.$wire.filterPanelLoaded) {
+            return
+        }
+
         const draft = collectDraftFrom(this.$root)
         this.open = false
         this.$wire.applyFilters(draft)

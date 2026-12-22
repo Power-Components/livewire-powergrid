@@ -55,7 +55,7 @@ final readonly class CellRenderer
         string $actionsWrapperClass,
         bool $hasActionsFromView,
     ): string {
-        return '<td class="'.$column->tdClass.'" style="'.$column->tdStyle.'"'
+        return '<td class="'.$column->tdClass.'"'.($column->tdStyle !== '' ? ' style="'.$column->tdStyle.'"' : '')
             .' wire:key="row-'.e((string) $rowId).'-'.e($column->dataField).'-'.e((string) ($childIndex ?? 0)).'"'
             .' data-column="'.e($column->isAction ? 'actions' : $column->dataField).'"'.$column->stickyAttributes.'>'
             .$this->renderCellBody(
@@ -169,6 +169,13 @@ final readonly class CellRenderer
         /** @var view-string $tooltipView */
         $position = data_get($truncate, 'position', 'top');
         $position = is_string($position) ? $position : 'top';
+
+        $plain = $renderedTemplate === null && $tooltipView === '';
+
+        // A plain cell without content classes needs no wrappers: about a third of a row's markup.
+        if ($plain && trim($spanClass) === '') {
+            return (string) ($column->index ? $rowIndex : $content);
+        }
 
         $inner = match (true) {
             $renderedTemplate !== null => $renderedTemplate,
