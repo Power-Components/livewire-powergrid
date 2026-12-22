@@ -31,13 +31,4 @@ final class ActionGroup extends Button
 
         return $this;
     }
-
-    /** @param  array<string, mixed>  $attributes */
-    public function icon(string $icon, array $attributes = []): self
-    {
-        $this->icon = $icon;
-        $this->iconAttributes = $attributes;
-
-        return $this;
-    }
 }
