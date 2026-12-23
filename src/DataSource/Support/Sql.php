@@ -143,7 +143,7 @@ class Sql
         $column = $data[1];
 
         if (! Schema::hasColumn($data[0], $data[1])) {
-            throw new Exception("There is no column with name '$column' on table '$tableName'. Please see: https://livewire-powergrid.com/#/table/include-columns?id=fieldstring-field-string-datafield");
+            throw new Exception("There is no column with name '$column' on table '$tableName'. Please see: https://livewire-powergrid.netlify.app/6.x/table-component/component-columns.html");
         }
 
         return Schema::getColumnType($tableName, $column);
