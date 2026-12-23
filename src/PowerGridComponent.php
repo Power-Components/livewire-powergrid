@@ -4,6 +4,7 @@ namespace PowerComponents\LivewirePowerGrid;
 
 use Exception;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Contracts\View\{Factory, View};
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\MorphToMany;
@@ -75,15 +76,53 @@ class PowerGridComponent extends Component implements Context
     /** The text of a row's group header; override to format the value. */
     public function groupLabel(object $row): string
     {
-        $value = data_get($row, $this->groupBy);
+        $field = data_get($this->groupColumn(), 'field');
+
+        $value = data_get($row, is_string($field) && $field !== '' ? $field : $this->groupBy);
+
+        $value = match (true) {
+            $value instanceof \BackedEnum => $value->value,
+            $value instanceof \UnitEnum => $value->name,
+            $value instanceof Htmlable => trim(strip_tags($value->toHtml())),
+            $value instanceof \Stringable => (string) $value,
+            default => $value,
+        };
 
         return is_scalar($value) && (string) $value !== '' ? (string) $value : '—';
+    }
+
+    /** The title of the grouped column, printed before each group's label. */
+    public function groupTitle(): string
+    {
+        $title = data_get($this->groupColumn(), 'title', '');
+
+        return is_string($title) ? $title : '';
     }
 
     /** Whether rows are grouped: groupBy names a column (a client cannot group by anything else). */
     public function groupingActive(): bool
     {
         return $this->groupBy !== '' && $this->isValidSortField($this->groupBy);
+    }
+
+    /** The column groupBy names, by its `field` or its `dataField`. */
+    protected function groupColumn(): mixed
+    {
+        if ($this->groupBy === '') {
+            return null;
+        }
+
+        return collect($this->columns ?: $this->declaredColumns())->first(
+            fn ($column) => in_array($this->groupBy, [data_get($column, 'field'), data_get($column, 'dataField')], true)
+        );
+    }
+
+    /** Whether a sort field (a column's `field` or `dataField`) is the grouped column. */
+    protected function isGroupColumn(string $field): bool
+    {
+        $column = $this->groupColumn();
+
+        return $column !== null && in_array($field, [data_get($column, 'field'), data_get($column, 'dataField')], true);
     }
 
     /** @return array{0: bool, 1: array<string, string>} */
@@ -98,7 +137,7 @@ class PowerGridComponent extends Component implements Context
             : (filled($this->sortField) ? [$this->sortField => $this->sortDirection] : []);
 
         // Turbine drops a multi-sort with any unknown field, which would drop the group order too.
-        $rest = array_filter($rest, fn ($direction, $field) => $field !== $this->groupBy && $this->isValidSortField((string) $field), ARRAY_FILTER_USE_BOTH);
+        $rest = array_filter($rest, fn ($direction, $field) => ! $this->isGroupColumn((string) $field) && $this->isValidSortField((string) $field), ARRAY_FILTER_USE_BOTH);
 
         return [true, [$this->groupBy => $this->groupDirection === 'desc' ? 'desc' : 'asc'] + $rest];
     }

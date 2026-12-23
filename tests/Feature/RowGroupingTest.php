@@ -2,9 +2,16 @@
 
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\{DB, Schema};
+use Illuminate\Support\HtmlString;
 use Livewire\Livewire;
 use PowerComponents\LivewirePowerGrid\{Column, PowerGridComponent, PowerGridFields};
 use PowerComponents\LivewirePowerGrid\Facades\PowerGrid;
+
+enum RowGroupingKind: string
+{
+    case Fruit = 'Fruit';
+    case Vegetable = 'Vegetable';
+}
 
 beforeEach(function () {
     Schema::dropIfExists('group_items');
@@ -152,3 +159,52 @@ it('gives each run of a repeated label its own key', function () {
     expect($keys[1])->toHaveCount(3)
         ->and(array_unique($keys[1]))->toHaveCount(3);
 });
+
+it('reverses the group order when the grouped column header is clicked', function () {
+    Livewire::test(groupingTable())
+        ->call('sortBy', 'kind')
+        ->assertSet('groupDirection', 'desc')
+        ->assertSet('sortField', 'id')
+        ->assertSeeInOrder(['Vegetable', 'Carrot', 'Fruit', 'Banana']);
+});
+
+it('labels groups from the formatted field of the grouped column', function (Closure $format, array $labels) {
+    $component = new class() extends PowerGridComponent
+    {
+        public string $tableName = 'grouping-labels';
+
+        public string $groupBy = 'kind';
+
+        public static ?Closure $format = null;
+
+        public function datasource()
+        {
+            return DB::table('group_items')->whereNotNull('kind');
+        }
+
+        public function fields(): PowerGridFields
+        {
+            return PowerGrid::fields()->add('id')->add('name')->add('kind_label', self::$format);
+        }
+
+        public function columns(): array
+        {
+            return [
+                Column::make('Name', 'name'),
+                Column::make('Kind', 'kind_label', 'kind')->sortable(),
+            ];
+        }
+    };
+
+    $component::$format = $format;
+
+    preg_match_all('/<tr[^>]*data-pg-group.*?<\/tr>/s', Livewire::test($component::class)->html(), $headers);
+
+    $texts = array_map(fn (string $header) => trim(preg_replace('/\s+/', ' ', strip_tags($header))), $headers[0]);
+
+    expect(array_map(fn (string $text) => preg_replace('/^.*Kind: /', '', $text), $texts))->toBe($labels);
+})->with([
+    'stringable' => [fn ($row) => str($row->kind)->upper(), ['FRUIT', 'VEGETABLE']],
+    'html' => [fn ($row) => new HtmlString('<b>'.e($row->kind).'</b>'), ['Fruit', 'Vegetable']],
+    'enum' => [fn ($row) => RowGroupingKind::from($row->kind), ['Fruit', 'Vegetable']],
+]);
