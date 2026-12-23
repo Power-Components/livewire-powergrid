@@ -36,6 +36,8 @@
                 'isHeader' => true,
             ])
 
+            @includeWhen($__partial->checkbox, theme_view('table.select-all-banner'), ['__partial' => $__partial])
+
             @foreach ($__partial->records as $row)
                 @php
                     $rowId = data_get($row, $__partial->realPrimaryKey);

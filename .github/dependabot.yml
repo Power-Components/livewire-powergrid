@@ -6,6 +6,8 @@ updates:
     schedule:
       interval: "monthly"
       time: "22:00"
+    cooldown:
+      default-days: 7
     open-pull-requests-limit: 5
 
   - package-ecosystem: "github-actions"
@@ -13,4 +15,6 @@ updates:
     target-branch: "7.x"
     schedule:
       interval: "weekly"
+    cooldown:
+      default-days: 7
     open-pull-requests-limit: 2

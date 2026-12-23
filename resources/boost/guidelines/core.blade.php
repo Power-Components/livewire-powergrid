@@ -113,6 +113,21 @@ public function filters(): array
 </code-snippet>
 @endverbatim
 
+#### Bulk Actions
+
+With `$this->showCheckBox()`, users can tick rows or "Select all" records across pages. `$checkboxValues` only holds the ticked rows of visited pages, so bulk actions must read `selectedRecordsQuery()` (database datasources) or `selectedKeys()` (any datasource). Both skip rows blocked by `Rule::checkbox()`:
+
+@verbatim
+<code-snippet name="Bulk Action" lang="php">
+public function archiveSelected(): void
+{
+    $this->selectedRecordsQuery()?->update(['archived_at' => now()]);
+
+    $this->clearSelection();
+}
+</code-snippet>
+@endverbatim
+
 #### Actions (Server-Side Rendered)
 
 Actions are fully rendered server-side as Blade components via `renderActions()`. No JavaScript processing or caching.

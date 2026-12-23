@@ -215,10 +215,14 @@ class PowerGridComponent extends Component implements Context
             $this->collectRowRuleAttributes($rule, $ruleClasses, $extra);
         }
 
-        return $attributes->merge(
-            array_merge($extra, ['class' => implode(' ', $ruleClasses)]),
-            escape: false,
-        );
+        // Base values (row id, theme classes) are raw: escape them here, since the bag's __toString only escapes `"`.
+        $attributes = new ComponentAttributeBag(array_map(
+            static fn (mixed $value): mixed => is_scalar($value) && ! is_bool($value) ? e((string) $value) : $value,
+            $attributes->getAttributes(),
+        ));
+
+        // merge() escapes the rule values (extra attributes and classes).
+        return $attributes->merge(array_merge($extra, ['class' => implode(' ', $ruleClasses)]));
     }
 
     /**
@@ -346,6 +350,11 @@ class PowerGridComponent extends Component implements Context
     public function updatedPaginators(): void
     {
         $this->checkboxAll = false;
+
+        if ($this->allRecordsSelected()) {
+            // Every page is selected: tick the new page's rows too.
+            $this->selectCheckboxAll(true);
+        }
 
         $this->renderGridPartials();
     }
