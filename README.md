@@ -1,5 +1,5 @@
 <div align="center">
-   <p><a href="https://livewire-powergrid.com" target="_blank"><img src="art/header.jpg" alt="PowerGrid Logo"></a></p>
+   <p><a href="https://livewire-powergrid.netlify.app/6.x/" target="_blank"><img src="art/header.jpg" alt="PowerGrid Logo"></a></p>
    <p align="center">
       <a href="https://packagist.org/packages/power-components/livewire-powergrid"><img alt="Latest Version" src="https://img.shields.io/static/v1?label=laravel&message=%E2%89%A510.0&color=0078BE&logo=laravel&style=flat-square"></a>
       <a href="https://packagist.org/packages/power-components/livewire-powergrid"><img alt="Total Downloads" src="https://img.shields.io/packagist/dt/power-components/livewire-powergrid"></a>
@@ -9,8 +9,7 @@
       <a href="https://packagist.org/packages/power-components/livewire-powergrid"><img alt="License" src="https://img.shields.io/packagist/l/power-components/livewire-powergrid"></a>
       <a href="https://packagist.org/packages/power-components/livewire-powergrid"><img alt="Last Commit" src="https://img.shields.io/github/last-commit/power-components/livewire-powergrid"></a>
    </p>
-   <a href="https://livewire-powergrid.com" target="_blank">📚 Documentation</a> |
-   <a href="#-online-interactive-demo" target="_blank"> 🚀 Online Demo</a> |
+   <a href="https://livewire-powergrid.netlify.app/6.x/" target="_blank">📚 Documentation</a> |
    <a href="#-features">🔥 Features</a> |
    <a href="#get-started">⌨️ Get started</a>
 </div>
@@ -26,7 +25,7 @@ Livewire PowerGrid creates modern, powerful and easy-to-customize data tables ba
 With PowerGrid, you can effortlessly create advanced data tables one in a matter of minutes.
 
 <p>
-    <a href="https://demo.livewire-powergrid.com/examples/demo-dish" target="_blank"><img src="https://livewire-powergrid.com/screenshot.png" alt="PowerGrid Screenshot" width="805"></a>
+    <a href="https://livewire-powergrid.netlify.app/6.x/" target="_blank"><img src="https://livewire-powergrid.netlify.app/screenshot.png" alt="PowerGrid Screenshot" width="805"></a>
 </p>
 
 `🚀` **Minimal Configuration**
@@ -40,14 +39,6 @@ Extend and customize your Table including components (checkbox, action buttons, 
 `🛠️` **Minimal Configuration**
 
 Table components include feature examples. Just uncomment some code, enter your data, and it works!
-
-<br/>
-
-## 🚀 Online Interactive Demo
-
-Take a look at our Online Interactive Demo showcasing the latest PowerGrid features. Explore the source code, and get your Data Table up and running in no time.
-
-`🌎` <a href="https://demo.livewire-powergrid.com" target="_blank">PowerGrid Online Demo</a>
 
 <br/>
 
@@ -74,7 +65,7 @@ PowerGrid offers a range of features that are readily available:
 | Livewire Modal Integration (Wire Elements Modal)                       | ✅                                      |
 | Multi Language                                                         | Available in 🇺🇸 🇧🇷 🇪🇸 🇮🇹 🇩🇪 and [more...](https://github.com/Power-Components/livewire-powergrid/tree/6.x/resources/lang) |
 
-`📚` Learn more in our [Documentation](https://livewire-powergrid.com).
+`📚` Learn more in our [Documentation](https://livewire-powergrid.netlify.app/6.x/).
 
 <br/>
 
@@ -97,7 +88,7 @@ Require PowerGrid via [composer](https://getcomposer.org).
 composer require power-components/livewire-powergrid
 ```
 
-Then, follow the steps indicated in the [Documentation - Install page](https://livewire-powergrid.com/get-started/install.html).
+Then, follow the steps indicated in the [Documentation - Install page](https://livewire-powergrid.netlify.app/6.x/get-started/install.html).
 
 <br/>
 
@@ -135,7 +126,7 @@ Please read the [Contributing Guide](CONTRIBUTING.md) to see what kind of contri
 <p>
   <!--DevSquad-->
   <a href="https://devsquad.com" target="_blank">
-    <img src="https://livewire-powergrid.com/sponsors/devsquad.png" alt="DevSquad" height="64">
+    <img src="https://livewire-powergrid.netlify.app/sponsors/devsquad.png" alt="DevSquad" height="64">
   </a>
 </p>
 
@@ -146,11 +137,11 @@ Please read the [Contributing Guide](CONTRIBUTING.md) to see what kind of contri
 <p>
   <!-- PHPStorm -->
   <a href="https://www.jetbrains.com/phpstorm/" target="_blank">
-    <img src="https://livewire-powergrid.com/sponsors/phpstorm.png" alt="PHPStorm" height="32">
+    <img src="https://livewire-powergrid.netlify.app/sponsors/phpstorm.png" alt="PHPStorm" height="32">
   </a>
   <!-- Araxis Merge -->
   <a href="https://www.araxis.com/merge/" target="_blank">
-    <img src="https://livewire-powergrid.com/sponsors/araxis.png" alt="Araxis Merge" height="32">
+    <img src="https://livewire-powergrid.netlify.app/sponsors/araxis.png" alt="Araxis Merge" height="32">
   </a>
 </p>
 
