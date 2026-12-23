@@ -255,8 +255,8 @@ class Macros
         });
 
         Button::macro('confirmPrompt', function (?string $message = null, string $confirmValue = 'Confirm', bool $danger = false): TurbineButton {
-            $message = $message ?? trans('livewire-powergrid::datatable.buttons_macros.confirm_prompt.message', ['confirm_value' => $confirmValue]);
             $confirmValue = trim($confirmValue);
+            $message = $message ?? trans('livewire-powergrid::datatable.buttons_macros.confirm_prompt.message', ['confirmValue' => $confirmValue]);
 
             $this->attributes([
                 ...($danger ? ['data-pg-confirm-danger' => 'true'] : []),

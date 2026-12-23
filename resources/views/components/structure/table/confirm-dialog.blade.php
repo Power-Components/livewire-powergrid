@@ -14,6 +14,7 @@
             ></p>
             <input
                 data-pg-confirm-input
+                aria-labelledby="pg-confirm-message-{{ $tableName }}"
                 type="text"
                 autocomplete="off"
                 hidden
@@ -33,6 +34,7 @@
             <button
                 type="submit"
                 value="cancel"
+                data-pg-confirm-cancel
                 class="{{ theme('table.confirm_dialog.cancel') }}"
             >@lang('livewire-powergrid::datatable.buttons_macros.confirm.cancel')</button>
         </div>

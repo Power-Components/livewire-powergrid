@@ -446,6 +446,15 @@ it('tests Button confirmPrompt macro with default message', function () {
         ->toHaveKey('wire:confirm.prompt');
 });
 
+it('puts the value to type in the default confirmPrompt message', function () {
+    $button = Button::add('test')->confirmPrompt(confirmValue: ' DELETE ');
+
+    expect($button->attributes['wire:confirm.prompt'])
+        ->toContain('Enter DELETE to confirm.')
+        ->not->toContain(':confirmValue')
+        ->toEndWith('| DELETE');
+});
+
 it('tests Button toggleDetail macro', function () {
     $button = Button::add('test')->toggleDetail(123);
 

@@ -42,6 +42,8 @@ it('renders one themed confirm dialog per table, and keeps wire:confirm as the f
         ->toContain('wire:confirm="Delete &quot;it&quot;?"')
         ->toContain('wire:confirm.prompt="Type it | WIPE"')
         ->toContain('data-danger-class="rounded-md bg-red-600')
+        ->toContain('aria-labelledby="pg-confirm-message-confirm-dialog-table"')
+        ->toContain('data-pg-confirm-cancel')
         // Only the two "Wipe" buttons opt in.
         ->and(substr_count($html, 'data-pg-confirm-danger="true"'))->toBe(2);
 });
