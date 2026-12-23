@@ -2,6 +2,7 @@
 
 namespace PowerComponents\LivewirePowerGrid\Support\Actions;
 
+use PowerComponents\LivewirePowerGrid\ActionGroup;
 use PowerComponents\LivewirePowerGrid\Support\IconRenderer;
 use PowerComponents\Turbine\Button;
 
@@ -37,6 +38,41 @@ final class ButtonRenderer
             'iconHtml' => self::renderIcon($button),
             'attributes' => $resolved['attributes'],
             'replaceHtml' => $resolved['replaceHtml'],
+        ];
+    }
+
+    /**
+     * @param  array<int, array<string, mixed>>  $rules
+     * @return array<string, mixed>
+     *
+     * @throws \Throwable
+     */
+    public static function resolveGroup(ActionGroup $group, object $row, array $rules): array
+    {
+        $items = [];
+
+        foreach ($group->buttons as $button) {
+            $action = self::resolve($button, $row, $rules);
+
+            if (! $action['hidden']) {
+                $items[] = self::html([$action]);
+            }
+        }
+
+        if ($items === []) {
+            return ['hidden' => true, 'replaceHtml' => ''];
+        }
+
+        /** @var view-string $view */
+        $view = theme_view('table.action-group');
+
+        return [
+            'hidden' => false,
+            'replaceHtml' => view($view, [
+                'label' => $group->label,
+                'iconHtml' => IconRenderer::render((string) $group->icon, $group->iconAttributes),
+                'items' => $items,
+            ])->render(),
         ];
     }
 
