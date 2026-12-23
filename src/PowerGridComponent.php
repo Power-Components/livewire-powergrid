@@ -64,6 +64,45 @@ class PowerGridComponent extends Component implements Context
     /** @var array<string, PluginBase> */
     protected array $plugins = [];
 
+    /**
+     * Groups rows under a header per value of this column (its `field`). Rows are sorted by it
+     * first, then by the table's sort, so each group is contiguous. Empty: no grouping.
+     */
+    public string $groupBy = '';
+
+    public string $groupDirection = 'asc';
+
+    /** The text of a row's group header; override to format the value. */
+    public function groupLabel(object $row): string
+    {
+        $value = data_get($row, $this->groupBy);
+
+        return is_scalar($value) && (string) $value !== '' ? (string) $value : '—';
+    }
+
+    /** Whether rows are grouped: groupBy names a column (a client cannot group by anything else). */
+    public function groupingActive(): bool
+    {
+        return $this->groupBy !== '' && $this->isValidSortField($this->groupBy);
+    }
+
+    /** @return array{0: bool, 1: array<string, string>} */
+    private function sortWithGroup(): array
+    {
+        if (! $this->groupingActive()) {
+            return [$this->multiSort, $this->sortArray];
+        }
+
+        $rest = $this->multiSort
+            ? $this->sortArray
+            : (filled($this->sortField) ? [$this->sortField => $this->sortDirection] : []);
+
+        // Turbine drops a multi-sort with any unknown field, which would drop the group order too.
+        $rest = array_filter($rest, fn ($direction, $field) => $field !== $this->groupBy && $this->isValidSortField((string) $field), ARRAY_FILTER_USE_BOTH);
+
+        return [true, [$this->groupBy => $this->groupDirection === 'desc' ? 'desc' : 'asc'] + $rest];
+    }
+
     public function state(): State
     {
         $this->scrubClientFilters();
@@ -72,12 +111,14 @@ class PowerGridComponent extends Component implements Context
             $this->columns = $this->declaredColumns();
         }
 
+        [$multiSort, $sortArray] = $this->sortWithGroup();
+
         return new State(
             search: $this->search,
-            sortField: $this->sortField,
+            sortField: $this->sortField ?: $this->groupBy,
             sortDirection: $this->sortDirection,
-            multiSort: $this->multiSort,
-            sortArray: $this->sortArray,
+            multiSort: $multiSort,
+            sortArray: $sortArray,
             filters: $this->filters,
             filterBuilder: $this->filterBuilder,
             softDeletes: $this->softDeletes,
@@ -359,6 +400,11 @@ class PowerGridComponent extends Component implements Context
     public function updatedPaginators(): void
     {
         $this->checkboxAll = false;
+
+        if ($this->allRecordsSelected()) {
+            // Every page is selected: tick the new page's rows too.
+            $this->selectCheckboxAll(true);
+        }
 
         $this->renderGridPartials();
     }

@@ -32,6 +32,7 @@ window.pgAlpine.data('pgSelectAll', () => ({
 
         if (!checked) {
             this.$wire.checkboxValues = []
+            this.$wire.selectedAllRecords = false
             store.clear(tableName)
         } else {
             const values = [...this.$wire.checkboxValues]
@@ -63,8 +64,26 @@ window.pgAlpine.data('pgSelectAll', () => ({
         const total = boxes.length
         const checked = boxes.filter((checkbox) => checkbox.checked).length
 
-        this.$el.checked = total > 0 && checked === total
+        const pageSelected = total > 0 && checked === total
+
+        this.$el.checked = pageSelected
         this.$el.indeterminate = checked > 0 && checked < total
+
+        // Drives the "Select all N records" banner; unticking a row leaves "all records" mode.
+        if (this.$wire.checkboxAll !== pageSelected) {
+            this.$wire.checkboxAll = pageSelected
+        }
+
+        // A page where rules block every row has nothing to untick.
+        if (total > 0 && !pageSelected && this.$wire.selectedAllRecords) {
+            this.$wire.selectedAllRecords = false
+        }
+
+        // $store.pgBulkActions.count() reports every selected record, not only the visited pages.
+        this.$store.pgBulkActions.setTotal(
+            this.$wire.tableName,
+            this.$wire.selectedAllRecords ? this.$wire.selectedAllCount : null,
+        )
     },
 }))
 

@@ -7,6 +7,10 @@ window.pgAlpine.data('pgExport', () => ({
     }),
 
     count() {
+        if (this.$wire.get('selectedAllRecords')) {
+            return this.$wire.get('selectedAllCount')
+        }
+
         const checked = this.$wire.get('checkboxValues')
         return Array.isArray(checked) ? checked.length : 0
     },

@@ -1,0 +1,282 @@
+<?php
+
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\{DB, Schema};
+use Livewire\Livewire;
+use PowerComponents\LivewirePowerGrid\{Column, PowerGridComponent, PowerGridFields};
+use PowerComponents\LivewirePowerGrid\Components\SetUp\Exportable;
+use PowerComponents\LivewirePowerGrid\Facades\{Filter, PowerGrid, Rule};
+
+beforeEach(function () {
+    Schema::dropIfExists('select_items');
+    Schema::create('select_items', function (Blueprint $table) {
+        $table->id();
+        $table->string('name');
+    });
+
+    DB::table('select_items')->insert(collect(range(1, 12))->map(fn ($i) => ['name' => ($i <= 5 ? 'apple ' : 'pear ').$i])->all());
+});
+
+function selectAllTable(?Closure $rules = null, bool $hidePears = false): string
+{
+    $component = new class() extends PowerGridComponent
+    {
+        public string $tableName = 'select-all-table';
+
+        public static ?Closure $rules = null;
+
+        public static bool $hidePears = false;
+
+        /** @var array<string, mixed> */
+        public array $bulk = [];
+
+        public function setUp(): array
+        {
+            $this->showCheckBox();
+
+            return [
+                PowerGrid::filterBuilder(),
+                PowerGrid::exportable('items')->type(Exportable::TYPE_CSV),
+                PowerGrid::footer()->showPerPage(5)->showRecordCount(),
+            ];
+        }
+
+        public function datasource()
+        {
+            return DB::table('select_items');
+        }
+
+        public function fields(): PowerGridFields
+        {
+            return PowerGrid::fields()->add('id')->add('name');
+        }
+
+        public function columns(): array
+        {
+            $name = Column::make('Name', 'name')->searchable();
+
+            if (self::$hidePears) {
+                $name->rawQueries[] = ['method' => 'whereRaw', 'sql' => 'name like ?', 'bindings' => ['apple%']];
+            }
+
+            return [Column::make('Id', 'id'), $name];
+        }
+
+        public function filters(): array
+        {
+            return [Filter::inputText('name', 'name')];
+        }
+
+        public function actionRules($row): array
+        {
+            return self::$rules ? (self::$rules)($row) : [];
+        }
+
+        public function runBulk(): void
+        {
+            $this->bulk = [
+                'keys' => $this->selectedKeys(),
+                'query' => $this->selectedRecordsQuery()?->count(),
+            ];
+        }
+    };
+
+    $component::$rules = $rules;
+    $component::$hidePears = $hidePears;
+
+    return $component::class;
+}
+
+it('offers to select every record when there is more than one page', function () {
+    Livewire::test(selectAllTable())
+        ->assertSee('Select all 12 records')
+        ->assertSeeHtml('wire:click="selectAllRecords"');
+});
+
+it('does not offer it when everything fits on one page', function () {
+    DB::table('select_items')->where('id', '>', 3)->delete();
+
+    Livewire::test(selectAllTable())
+        ->assertDontSeeHtml('wire:click="selectAllRecords"');
+});
+
+it('selects every record the search matches, on every page', function () {
+    $test = Livewire::test(selectAllTable())
+        ->set('search', 'pear')
+        ->set('checkboxValues', ['6', '7', '8', '9', '10'])
+        ->call('selectAllRecords')
+        ->assertSee('All 7 records are selected.');
+
+    expect($test->instance()->allRecordsSelected())->toBeTrue()
+        ->and($test->instance()->selectedKeys())->toBe(['6', '7', '8', '9', '10', '11', '12'])
+        ->and($test->instance()->selectedRecordsQuery()->count())->toBe(7);
+});
+
+it('returns only the ticked rows when not everything is selected', function () {
+    $test = Livewire::test(selectAllTable())->set('checkboxValues', ['2', '4']);
+
+    expect($test->instance()->selectedKeys())->toBe(['2', '4'])
+        ->and($test->instance()->selectedRecordsQuery()->pluck('id')->all())->toBe([2, 4]);
+});
+
+it('drops the selection when the search changes', function () {
+    $test = Livewire::test(selectAllTable())
+        ->call('selectAllRecords')
+        ->set('search', 'apple');
+
+    expect($test->instance()->allRecordsSelected())->toBeFalse()
+        ->and($test->get('selectedAllRecords'))->toBeFalse();
+});
+
+it('ignores a selectedAllRecords flag set by the client', function () {
+    $test = Livewire::test(selectAllTable())->set('selectedAllRecords', true);
+
+    expect($test->instance()->allRecordsSelected())->toBeFalse()
+        ->and($test->instance()->selectedKeys())->toBe([]);
+});
+
+it('clears everything with clearSelection()', function () {
+    $test = Livewire::test(selectAllTable())
+        ->set('checkboxValues', ['1', '2'])
+        ->call('selectAllRecords')
+        ->call('clearSelection');
+
+    expect($test->get('selectedAllRecords'))->toBeFalse()
+        ->and($test->get('checkboxValues'))->toBe([])
+        ->and($test->instance()->selectedKeys())->toBe([]);
+});
+
+it('ticks the rows of the next page while every record is selected', function () {
+    $test = Livewire::test(selectAllTable())
+        ->call('selectAllRecords')
+        ->call('gotoPage', 2);
+
+    expect($test->get('checkboxValues'))->toContain('6', '10');
+});
+
+it('selects every row of a collection datasource', function () {
+    $component = new class() extends PowerGridComponent
+    {
+        public string $tableName = 'select-all-collection';
+
+        public function setUp(): array
+        {
+            $this->showCheckBox();
+
+            return [PowerGrid::footer()->showPerPage(2)];
+        }
+
+        public function datasource()
+        {
+            return collect([['id' => 1, 'name' => 'a'], ['id' => 2, 'name' => 'b'], ['id' => 3, 'name' => 'c']]);
+        }
+
+        public function fields(): PowerGridFields
+        {
+            return PowerGrid::fields()->add('id')->add('name');
+        }
+
+        public function columns(): array
+        {
+            return [Column::make('Name', 'name')];
+        }
+    };
+
+    $test = Livewire::test($component::class)->call('selectAllRecords');
+
+    expect($test->instance()->selectedRecordsQuery())->toBeNull()
+        ->and($test->instance()->selectedKeys())->toBe(['1', '2', '3']);
+});
+
+it('leaves out the rows whose checkbox a rule hides or disables', function () {
+    $test = Livewire::test(selectAllTable(fn () => [
+        Rule::checkbox()->when(fn ($row) => $row->id === 7)->disable(),
+        Rule::checkbox()->when(fn ($row) => $row->id === 8)->hide(),
+        Rule::rows()->when(fn ($row) => $row->id === 9)->setAttribute('class', 'pg-painted'),
+    ]))
+        ->call('selectAllRecords')
+        ->assertSee('All 10 records are selected.')
+        ->call('runBulk');
+
+    expect($test->get('selectedAllCount'))->toBe(10)
+        ->and($test->get('bulk'))->toBe([
+            'keys' => ['1', '2', '3', '4', '5', '6', '9', '10', '11', '12'],
+            'query' => 10,
+        ]);
+});
+
+it('exports every selected row except the blocked ones', function () {
+    $download = Livewire::test(selectAllTable(fn () => [
+        Rule::checkbox()->when(fn ($row) => $row->id === 7)->disable(),
+    ]))
+        ->call('selectAllRecords')
+        ->call('exportToCsv', true);
+
+    $csv = base64_decode(data_get($download->effects, 'download.content'));
+
+    expect($csv)->toContain('apple 1', 'pear 6', 'pear 12')
+        ->not->toContain('pear 7');
+});
+
+it('drops the selection when the Filter Builder conditions change', function () {
+    $conditions = ['match' => 'and', 'rows' => [['column' => 'name', 'operator' => 'contains', 'value' => 'apple']]];
+
+    $test = Livewire::test(selectAllTable())
+        ->call('applyFilterBuilder', $conditions)
+        ->call('selectAllRecords')
+        ->call('runBulk');
+
+    expect($test->get('bulk.query'))->toBe(5);
+
+    $test->call('resetFilterBuilder')->call('runBulk');
+
+    expect($test->get('bulk'))->toBe(['keys' => [], 'query' => 0])
+        ->and($test->get('selectedAllRecords'))->toBeFalse();
+});
+
+it('respects the raw conditions of the columns', function () {
+    $test = Livewire::test(selectAllTable(hidePears: true))
+        ->call('selectAllRecords')
+        ->call('runBulk');
+
+    expect($test->get('bulk'))->toBe(['keys' => ['1', '2', '3', '4', '5'], 'query' => 5]);
+});
+
+it('leaves out blocked rows of a collection datasource', function () {
+    $component = new class() extends PowerGridComponent
+    {
+        public string $tableName = 'select-all-collection-rules';
+
+        public function setUp(): array
+        {
+            $this->showCheckBox();
+
+            return [PowerGrid::footer()->showPerPage(2)];
+        }
+
+        public function datasource()
+        {
+            return collect([['id' => 1, 'name' => 'a'], ['id' => 2, 'name' => 'b'], ['id' => 3, 'name' => 'c']]);
+        }
+
+        public function fields(): PowerGridFields
+        {
+            return PowerGrid::fields()->add('id')->add('name');
+        }
+
+        public function columns(): array
+        {
+            return [Column::make('Name', 'name')];
+        }
+
+        public function actionRules($row): array
+        {
+            return [Rule::checkbox()->when(fn ($row) => data_get($row, 'id') === 2)->disable()];
+        }
+    };
+
+    $test = Livewire::test($component::class)->call('selectAllRecords');
+
+    expect($test->instance()->selectedKeys())->toBe(['1', '3'])
+        ->and($test->get('selectedAllCount'))->toBe(2);
+});

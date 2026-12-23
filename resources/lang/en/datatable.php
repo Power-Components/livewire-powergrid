@@ -105,6 +105,8 @@ return [
     'buttons_macros' => [
         'confirm' => [
             'message' => 'Are you sure you want to perform this action?',
+            'cancel' => 'Cancel',
+            'confirm' => 'Confirm',
         ],
         'confirm_prompt' => [
             'message' => "Are you sure you want to perform this action? \n\n Enter :confirmValue to confirm.",
@@ -113,5 +115,12 @@ return [
     'power_search' => [
         'help' => 'Search filters',
         'hint' => 'Type key:value in the search. Compare with > >= < <=, use a..b for a range, a,b for any of, and -key:value to exclude. Click an example to add it.',
+    ],
+    'selection' => [
+        'page_selected' => 'All records on this page are selected.',
+        'select_all' => 'Select all :total records',
+        'select_all_matching' => 'Select all matching records',
+        'all_selected' => 'All :total records are selected.',
+        'clear' => 'Clear selection',
     ],
 ];
