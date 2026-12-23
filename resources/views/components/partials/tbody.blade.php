@@ -12,11 +12,15 @@
     $rowRenderer = RowRenderer::canRenderDirect() ? new RowRenderer($__partial) : null;
     $responsive = isset($__partial->setUp['responsive']);
     $hasDetail = isset($__partial->setUp['detail']);
+    $grouping = $__partial->groupingActive();
+    $previousGroup = null;
+    $groupRuns = [];
 @endphp
 <tbody
     wire:partial="pg-tbody-{{ $tableName }}"
     wire:key="tbody-{{ $tableName }}"
     class="pg-tbody {{ theme('table.layout.tbody') }}"
+    @if ($grouping) x-data="{ collapsed: {} }" @endif
 >
     @if ($loading)
         @include(theme_view('table.header'), ['loading' => true, '__partial' => $__partial])
@@ -40,6 +44,29 @@
 
             @foreach ($__partial->records as $row)
                 @php
+                    $groupAttributes = [];
+                    if ($grouping) {
+                        $groupLabel = $__partial->groupLabel($row);
+                        // Case-insensitive databases sort "Fruit" and "fruit" as the same value, mixed together.
+                        $group = mb_strtolower($groupLabel);
+                        $startsGroup = $group !== $previousGroup;
+                        $previousGroup = $group;
+                        // A label can come back later (accents, custom groupLabel()): each run needs its own key.
+                        $groupRuns[$group] = ($groupRuns[$group] ?? 0) + (int) $startsGroup;
+                        $groupKey = md5($group . ($groupRuns[$group] > 1 ? '-' . $groupRuns[$group] : ''));
+                        $groupAttributes = ['x-show' => "!collapsed['{$groupKey}']"];
+                    }
+                @endphp
+
+                @if ($grouping && $startsGroup)
+                    @include(theme_view('table.group-header'), [
+                        '__partial' => $__partial,
+                        'label' => $groupLabel,
+                        'groupKey' => $groupKey,
+                    ])
+                @endif
+
+                @php
                     $rowId = data_get($row, $__partial->realPrimaryKey);
                     $class = theme('table.layout.tr');
                     if ($loop->odd) {
@@ -53,6 +80,7 @@
                     'wire:key' => 'row-' . $rowId,
                     'data-pg-row-id' => $rowId,
                     'class' => $class,
+                    ...$groupAttributes,
                 ])) }}>
                     @if ($rowRenderer)
                         {!! $rowRenderer->render($row, $loop->index + 1, null, null, $rowId) !!}
@@ -72,6 +100,7 @@
                         <tr
                             wire:key="powergrid-detail-{{ $rowId }}"
                             class="{{ $class }}"
+                            @if ($grouping) x-show="!collapsed['{{ $groupKey }}']" @endif
                         >
                             <td colspan="999">
                                 @include($detail['view'], [
