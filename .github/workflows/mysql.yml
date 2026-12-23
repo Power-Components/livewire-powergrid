@@ -79,6 +79,11 @@ jobs:
           restore-keys: |
             dependencies-laravel-${{ matrix.laravel }}-livewire-${{ matrix.livewire}}-php-${{ matrix.php }}-
 
+      # No patched OpenSpout release supports PHP 8.3, so Composer refuses to install it (GHSA-84qc-g7hh-cwgg).
+      - name: Drop OpenSpout on PHP 8.3
+        if: matrix.php == 8.3
+        run: composer remove --dev openspout/openspout --no-interaction --no-update
+
       - name: Inject Matrix Dependencies Safely
         env:
           LARAVEL_VERSION: ${{ matrix.laravel }}
@@ -87,7 +92,6 @@ jobs:
           composer require 
           "laravel/framework:$LARAVEL_VERSION" 
           "livewire/livewire:$LIVEWIRE_VERSION" 
-          "openspout/openspout:^5.0" 
           --no-interaction 
           --no-update
 
