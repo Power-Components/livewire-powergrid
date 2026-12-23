@@ -6,8 +6,7 @@
 
 @php
     $__partial = $__partial ?? $this;
-    $groupColumn = collect($__partial->columns)->first(fn ($column) => data_get($column, 'field') === $__partial->groupBy);
-    $groupTitle = (string) data_get($groupColumn, 'title', '');
+    $groupTitle = $__partial->groupTitle();
 @endphp
 
 <tr

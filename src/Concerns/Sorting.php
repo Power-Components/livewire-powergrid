@@ -33,7 +33,9 @@ trait Sorting
             return;
         }
 
-        if ($this->multiSort) {
+        if ($this->groupingActive() && $this->isGroupColumn($field)) {
+            $this->groupDirection = $this->groupDirection === 'desc' ? 'asc' : 'desc';
+        } elseif ($this->multiSort) {
             $this->sortByArray($field);
         } else {
             $this->sortDirection = $this->sortField === $field ? $this->reverseSort() : Turbine::sanitizeSortDirection($direction);
@@ -110,6 +112,10 @@ trait Sorting
 
     public function showSortIcon(string $field): string
     {
+        if ($this->groupingActive() && $this->isGroupColumn($field)) {
+            return $this->groupDirection === 'desc' ? 'livewire-powergrid::components.icons.chevron-up' : 'livewire-powergrid::components.icons.chevron-down';
+        }
+
         if ($this->multiSort && array_key_exists($field, $this->sortArray)) {
             return ($this->sortArray[$field] == 'desc') ? 'livewire-powergrid::components.icons.chevron-up' : 'livewire-powergrid::components.icons.chevron-down';
         } elseif ($this->multiSort) {
