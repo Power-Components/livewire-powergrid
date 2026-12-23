@@ -47,4 +47,4 @@ it('renders export dropdown with xlsx button', function () {
         ->and($html2)->toContain('exportToXLS')
         ->and($html2)->toContain('x-data="pgExport"')
         ->and($html2)->toContain('openMenu()');
-});
+})->requiresOpenSpout();
