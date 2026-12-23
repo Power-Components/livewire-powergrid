@@ -1,5 +1,5 @@
 <div align="center">
-   <p><a href="https://livewire-powergrid.com" target="_blank"><img src="art/header.jpg" alt="PowerGrid Logo"></a></p>
+   <p><a href="https://powercomponents.netlify.app/powergrid" target="_blank"><img src="art/header.jpg" alt="PowerGrid Logo"></a></p>
    <p align="center">
       <a href="https://packagist.org/packages/power-components/livewire-powergrid"><img alt="PHP 8.3+" src="https://img.shields.io/static/v1?label=php&message=%E2%89%A58.3&color=777BB4&logo=php&style=flat-square"></a>
       <a href="https://packagist.org/packages/power-components/livewire-powergrid"><img alt="Total Downloads" src="https://img.shields.io/packagist/dt/power-components/livewire-powergrid"></a>
@@ -9,7 +9,7 @@
       <a href="https://packagist.org/packages/power-components/livewire-powergrid"><img alt="License" src="https://img.shields.io/packagist/l/power-components/livewire-powergrid"></a>
       <a href="https://packagist.org/packages/power-components/livewire-powergrid"><img alt="Last Commit" src="https://img.shields.io/github/last-commit/power-components/livewire-powergrid"></a>
    </p>
-   <a href="https://livewire-powergrid.com" target="_blank">📚 Documentation</a> |
+   <a href="https://powercomponents.netlify.app/powergrid" target="_blank">📚 Documentation</a> |
    <a href="#-features">🔥 Features</a> |
    <a href="#get-started">⌨️ Get started</a>
 </div>
@@ -25,7 +25,7 @@ Livewire PowerGrid creates modern, powerful and easy-to-customize data tables ba
 With PowerGrid, you can effortlessly create advanced data tables in a matter of minutes.
 
 <p>
-    <a href="https://livewire-powergrid.com" target="_blank"><img src="art/screenshot_merged.png" alt="PowerGrid Screenshot" width="805"></a>
+    <a href="https://powercomponents.netlify.app/powergrid" target="_blank"><img src="art/screenshot_merged.png" alt="PowerGrid Screenshot" width="805"></a>
 </p>
 
 `🚀` **Ready out of the box**
@@ -71,7 +71,7 @@ PowerGrid offers a range of features that are readily available:
 | Plugin system (extendable column behaviors)                            | ✅        |
 | Multi Language                                                         | Available in 🇺🇸 🇧🇷 🇪🇸 🇮🇹 🇩🇪 and [more...](https://github.com/Power-Components/livewire-powergrid/tree/main/resources/lang) |
 
-`📚` Learn more in our [Documentation](https://livewire-powergrid.com).
+`📚` Learn more in our [Documentation](https://powercomponents.netlify.app/powergrid).
 
 <br/>
 
@@ -94,11 +94,11 @@ Require PowerGrid via [composer](https://getcomposer.org).
 composer require power-components/livewire-powergrid
 ```
 
-Then, follow the steps indicated in the [Documentation - Install page](https://livewire-powergrid.com/get-started/install.html).
+Then, follow the steps indicated in the [Documentation - Install page](https://powercomponents.netlify.app/powergrid/get-started/install.html).
 
 ### Upgrading from v6
 
-Read [UPGRADE.md](UPGRADE.md) and the full [Upgrade Guide](https://livewire-powergrid.com/release-notes-and-upgrade/upgrade-guide.html).
+Read [UPGRADE.md](UPGRADE.md) and the full [Upgrade Guide](https://powercomponents.netlify.app/powergrid/release-notes-and-upgrade/upgrade-guide.html).
 
 <br/>
 
@@ -184,7 +184,7 @@ Please read the [Contributing Guide](CONTRIBUTING.md) to see what kind of contri
 <p>
   <!--DevSquad-->
   <a href="https://devsquad.com" target="_blank">
-    <img src="https://livewire-powergrid.com/sponsors/devsquad.png" alt="DevSquad" height="64">
+    <img src="https://powercomponents.netlify.app/sponsors/devsquad.png" alt="DevSquad" height="64">
   </a>
 </p>
 
@@ -195,11 +195,11 @@ Please read the [Contributing Guide](CONTRIBUTING.md) to see what kind of contri
 <p>
   <!-- PHPStorm -->
   <a href="https://www.jetbrains.com/phpstorm/" target="_blank">
-    <img src="https://livewire-powergrid.com/sponsors/phpstorm.png" alt="PHPStorm" height="32">
+    <img src="https://powercomponents.netlify.app/sponsors/phpstorm.png" alt="PHPStorm" height="32">
   </a>
   <!-- Araxis Merge -->
   <a href="https://www.araxis.com/merge/" target="_blank">
-    <img src="https://livewire-powergrid.com/sponsors/araxis.png" alt="Araxis Merge" height="32">
+    <img src="https://powercomponents.netlify.app/sponsors/araxis.png" alt="Araxis Merge" height="32">
   </a>
 </p>
 

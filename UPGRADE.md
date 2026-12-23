@@ -1,6 +1,6 @@
 # Upgrading PowerGrid from v6 to v7
 
-The full guide lives at https://livewire-powergrid.com/release-notes-and-upgrade/upgrade-guide.html.
+The full guide lives at https://powercomponents.netlify.app/powergrid/release-notes-and-upgrade/upgrade-guide.html.
 This file lists the changes most likely to break a v6 app silently.
 
 ## Requirements
