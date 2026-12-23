@@ -7,10 +7,15 @@
     $records = $__partial->records;
     $total = is_object($records) && method_exists($records, 'total') ? (int) $records->total() : null;
     $allSelected = $__partial->allRecordsSelected();
+    $hasOtherPages = $total !== null
+        ? $total > count($records)
+        : is_object($records)
+            && ((method_exists($records, 'hasMorePages') && $records->hasMorePages())
+                || (method_exists($records, 'onFirstPage') && ! $records->onFirstPage()));
 @endphp
 
 {{-- Only when there is more than this page to select. --}}
-@if ($total === null || $total > count($records))
+@if ($hasOtherPages)
     <tr
         wire:key="pg-select-all-{{ $__partial->tableName }}"
         x-cloak
