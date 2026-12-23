@@ -74,4 +74,6 @@
             @include(theme_view('footer'), ['__partial' => $this])
         </div>
     </div>
+
+    @include(theme_view('table.confirm-dialog'))
 </div>

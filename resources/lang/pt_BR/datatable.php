@@ -78,6 +78,8 @@ return [
     'buttons_macros' => [
         'confirm' => [
             'message' => 'Tem a certeza que pretende executar esta ação?',
+            'cancel' => 'Cancelar',
+            'confirm' => 'Confirmar',
         ],
         'confirm_prompt' => [
             'message' => "Tem a certeza que pretende executar esta ação? \n\n Escreva :confirmValue para confirmar.",
