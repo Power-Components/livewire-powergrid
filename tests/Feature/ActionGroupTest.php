@@ -5,7 +5,7 @@ use PowerComponents\LivewirePowerGrid\{Button, PowerGridComponent, PowerGridFiel
 use PowerComponents\LivewirePowerGrid\Facades\{PowerGrid, Rule};
 use PowerComponents\Turbine\Column;
 
-function actionGroupTable(Closure $actions, ?Closure $rules = null): string
+function actionGroupTable(Closure $actions, ?Closure $rules = null, ?Closure $header = null): string
 {
     $component = new class() extends PowerGridComponent
     {
@@ -14,6 +14,8 @@ function actionGroupTable(Closure $actions, ?Closure $rules = null): string
         public static ?Closure $actions = null;
 
         public static ?Closure $rules = null;
+
+        public static ?Closure $header = null;
 
         public function datasource()
         {
@@ -39,10 +41,16 @@ function actionGroupTable(Closure $actions, ?Closure $rules = null): string
         {
             return self::$rules ? (self::$rules)($row) : [];
         }
+
+        public function header(): array
+        {
+            return self::$header ? (self::$header)() : [];
+        }
     };
 
     $component::$actions = $actions;
     $component::$rules = $rules;
+    $component::$header = $header;
 
     return $component::class;
 }
@@ -85,4 +93,20 @@ it('drops hidden buttons, and the whole group when none is left', function () {
             // Row 2: duplicate is not allowed and archive is hidden by a rule, so no menu for it.
             expect(substr_count($test->html(), 'x-data="pgActionGroup"'))->toBe(1);
         });
+});
+
+it('renders a group returned by header() as a menu', function () {
+    Livewire::test(actionGroupTable(fn ($row) => [], header: fn () => [
+        Button::group([Button::add('export')->slot('Export all')])->label('Bulk'),
+    ]))
+        ->assertSeeHtml('x-data="pgActionGroup"')
+        ->assertSeeHtml('<span>Bulk</span>')
+        ->assertSee('Export all');
+});
+
+it('marks each grouped button as a menu item outside the tab order', function () {
+    Livewire::test(actionGroupTable(fn ($row) => [
+        Button::group([Button::add('duplicate')->slot('Duplicate')->id('duplicate-'.$row->id)]),
+    ]))
+        ->assertSeeHtml('<button id="duplicate-1" role="menuitem" tabindex="-1">Duplicate</button>');
 });

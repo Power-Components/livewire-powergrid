@@ -54,9 +54,15 @@ final class ButtonRenderer
         foreach ($group->buttons as $button) {
             $action = self::resolve($button, $row, $rules);
 
-            if (! $action['hidden']) {
-                $items[] = self::html([$action]);
+            if ($action['hidden']) {
+                continue;
             }
+
+            if (is_array($action['attributes'] ?? null)) {
+                $action['attributes'] += ['role' => 'menuitem', 'tabindex' => '-1'];
+            }
+
+            $items[] = self::html([$action]);
         }
 
         if ($items === []) {
