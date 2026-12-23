@@ -1,6 +1,13 @@
 window.pgAlpine.data('pgSlimSelect', () => ({
     initialValues: null,
     framework: null,
+    element: null,
+    listeners: null,
+
+    destroy() {
+        this.listeners?.abort()
+        this.element?.slim?.destroy()
+    },
 
     init() {
         const params = JSON.parse(this.$el.dataset.pgParams || '{}')
@@ -15,6 +22,9 @@ window.pgAlpine.data('pgSlimSelect', () => ({
         this.framework = params.framework
 
         const element = this.$refs["select_picker_" + params.dataField + "_" + params.tableName]
+        const listeners = new AbortController()
+        this.element = element
+        this.listeners = listeners
         const frameworkCopy = this.deepCopy(this.framework)
 
         new window.SlimSelect({
@@ -37,17 +47,17 @@ window.pgAlpine.data('pgSlimSelect', () => ({
 
         window.addEventListener('pg:clear_multi_select::' + params.tableName + ':' + params.dataField, () => {
             element.slim.setSelected([], false)
-        })
+        }, { signal: listeners.signal })
 
         window.addEventListener('pg:clear_all_multi_select::' + params.tableName, () => {
             element.slim.setSelected([], false)
-        })
+        }, { signal: listeners.signal })
 
         window.addEventListener('pg:restore_multi_select::' + params.tableName, () => {
             const values = this.$wire.get('filters.' + params.dataField + '.value')
 
             element.slim.setSelected(Array.isArray(values) ? values : [], false)
-        })
+        }, { signal: listeners.signal })
     },
 
     applyFilterForDataField(appliedFilters, dataField, element) {

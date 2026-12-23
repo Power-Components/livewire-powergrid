@@ -53,6 +53,32 @@ trait ManagesFilterPanel
             ]);
     }
 
+    /**
+     * The inline filter row is wire:partial.ignore, to keep what the user typed, so the filters
+     * whose options depend on other filters are re-sent one by one.
+     */
+    protected function renderDependentFilterPartials(): void
+    {
+        if (! function_exists('partials') || ! $this->usesFilterInline()) {
+            return;
+        }
+
+        $this->resolveFilters();
+
+        foreach ($this->columns as $column) {
+            if (blank(data_get($column, 'filters.depends'))) {
+                continue;
+            }
+
+            $field = $this->columnString($column, 'field');
+
+            partials($this)->partial("pg-inline-filter-{$field}-{$this->tableName}", theme_view('table.inline-filter'), [
+                'column' => $column,
+                'tableName' => $this->tableName,
+            ]);
+        }
+    }
+
     public function filterPosition(): string
     {
         $position = config('livewire-powergrid.filter');
