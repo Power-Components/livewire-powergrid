@@ -3,9 +3,13 @@
 return [
     'buttons' => [
         'toggle_columns' => 'কলাম',
+        'soft_deletes' => 'মুছে ফেলা রেকর্ড',
+        'export' => 'রপ্তানি করুন',
+        'filter' => 'ফিল্টার',
+        'filters_title' => 'ফিল্টার',
+        'apply_filters' => 'প্রয়োগ করুন',
         'apply_columns' => 'প্রয়োগ করুন',
         'reset_filters' => 'রিসেট',
-        'filter' => 'ফিল্টার',
         'clear_all_filters' => 'সব ফিল্টার মুছুন',
         'close' => 'বন্ধ করুন',
     ],
@@ -17,6 +21,7 @@ return [
         'all' => 'সব',
         'selected' => 'নির্বাচিত',
         'filtered' => 'ফিল্টার করা',
+        'active_filters' => 'সক্রিয় ফিল্টার',
         'reorder_column' => 'কলাম পুনর্বিন্যাস করুন',
         'resize_column' => 'কলামের আকার পরিবর্তন করুন',
     ],
@@ -41,6 +46,33 @@ return [
     ],
     'boolean_filter' => [
         'all' => 'সব',
+    ],
+    'filter_builder' => [
+        'title' => 'ফিল্টার বিল্ডার',
+        'trigger' => 'ফিল্টার',
+        'match_all' => 'সব (AND)',
+        'match_any' => 'যেকোনো (OR)',
+        'match_prefix' => 'মিল:',
+        'match_suffix' => 'নিচের শর্তগুলোর',
+        'and' => 'AND',
+        'or' => 'OR',
+        'connector' => 'সংযোগকারী',
+        'add_condition' => 'যোগ করুন',
+        'apply' => 'প্রয়োগ করুন',
+        'reset' => 'রিসেট',
+        'remove' => 'শর্ত সরান',
+        'column_placeholder' => 'কলাম',
+        'operator_placeholder' => 'অপারেটর',
+        'value_placeholder' => 'মান',
+        'value_from' => 'থেকে',
+        'value_to' => 'পর্যন্ত',
+        'no_value' => 'কোনো মান লাগবে না',
+        'no_conditions' => 'এখনো কোনো শর্ত নেই',
+        'number' => [
+            'between' => 'মাঝে',
+            'greater_equal' => 'বেশি বা সমান',
+            'less_equal' => 'কম বা সমান',
+        ],
     ],
     'input_text_options' => [
         'is' => 'হয়',
@@ -77,5 +109,9 @@ return [
         'confirm_prompt' => [
             'message' => "আপনি কি নিশ্চিত যে এই কাজটি করতে চান? \n\n নিশ্চিত করতে :confirmValue লিখুন।",
         ],
+    ],
+    'power_search' => [
+        'help' => 'অনুসন্ধান ফিল্টার',
+        'hint' => 'অনুসন্ধানে key:value লিখুন। > >= < <= দিয়ে তুলনা করুন, রেঞ্জের জন্য a..b, যেকোনোটির জন্য a,b, এবং বাদ দিতে -key:value ব্যবহার করুন। যোগ করতে একটি উদাহরণে ক্লিক করুন।',
     ],
 ];
