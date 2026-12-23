@@ -111,7 +111,9 @@ trait HasActions
         $actions = collect($this->header()) // @phpstan-ignore-line
             ->filter(fn ($button) => $button instanceof Button)
             ->sortBy(fn (Button $button) => $button->order ?? PHP_INT_MAX)
-            ->map(fn (Button $button) => ButtonRenderer::resolve($button, $row, []))
+            ->map(fn (Button $button) => $button instanceof ActionGroup
+                ? ButtonRenderer::resolveGroup($button, $row, [])
+                : ButtonRenderer::resolve($button, $row, []))
             ->filter(fn (array $action) => ! $action['hidden'])
             ->values()
             ->all();

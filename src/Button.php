@@ -11,7 +11,7 @@ namespace PowerComponents\LivewirePowerGrid;
 class Button extends \PowerComponents\Turbine\Button
 {
     /**
-     * Row actions in a dropdown ("⋯") instead of side by side.
+     * Row or header actions in a dropdown ("⋯") instead of side by side.
      *
      * @param  list<\PowerComponents\Turbine\Button>  $buttons
      */

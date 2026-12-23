@@ -15,11 +15,11 @@ window.pgAlpine.data('pgActionGroup', () => ({
         window.removeEventListener('resize', this.closeOnScroll)
     },
 
-    toggle() {
-        this.open ? this.close() : this.show()
+    toggle(event = null) {
+        this.open ? this.close() : this.show(event?.detail === 0 ? 'first' : null)
     },
 
-    show() {
+    show(focus = null) {
         // Fixed, not absolute: the table container scrolls horizontally and would clip the menu.
         const trigger = this.$refs.trigger.getBoundingClientRect()
         // clientWidth, not innerWidth: a fixed element's right edge does not include the scrollbar.
@@ -30,14 +30,48 @@ window.pgAlpine.data('pgActionGroup', () => ({
 
         this.$nextTick(() => {
             const height = this.$refs.panel.offsetHeight
+            const top = trigger.bottom + 4 + height > window.innerHeight
+                ? Math.max(4, trigger.top - 4 - height)
+                : trigger.bottom + 4
+            const side = trigger.right - this.$refs.panel.offsetWidth < 4
+                ? `left:${Math.max(4, trigger.left)}px`
+                : `right:${right}px`
 
-            if (trigger.bottom + 4 + height > window.innerHeight) {
-                this.position = `position:fixed;top:${Math.max(4, trigger.top - 4 - height)}px;right:${right}px`
-            }
+            this.position = `position:fixed;top:${top}px;${side}`
+
+            const items = this.items()
+
+            if (focus === 'first') items[0]?.focus()
+            if (focus === 'last') items[items.length - 1]?.focus()
         })
     },
 
-    close() {
+    close(returnFocus = false) {
+        if (!this.open) return
+
         this.open = false
+
+        if (returnFocus) this.$refs.trigger.focus()
+    },
+
+    items() {
+        return [...this.$refs.panel.children]
+            .map((wrapper) => wrapper.firstElementChild)
+            .filter((item) => item && !item.disabled)
+    },
+
+    move(event) {
+        const items = this.items()
+        const index = items.indexOf(document.activeElement)
+        const target = { ArrowDown: index + 1, ArrowUp: index - 1, Home: 0, End: items.length - 1 }[event.key]
+
+        if (target === undefined || items.length === 0) return
+
+        event.preventDefault()
+        items[(target + items.length) % items.length].focus()
+    },
+
+    leave(event) {
+        if (event.relatedTarget && !this.$root.contains(event.relatedTarget)) this.close()
     },
 }))

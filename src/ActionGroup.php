@@ -5,7 +5,7 @@ namespace PowerComponents\LivewirePowerGrid;
 use PowerComponents\Turbine\Button as TurbineButton;
 
 /**
- * Row actions shown in a dropdown ("⋯") instead of side by side.
+ * Row or header actions shown in a dropdown ("⋯") instead of side by side.
  *
  *     Button::group([Button::add('duplicate')..., Button::add('delete')...])->label('More')
  *
