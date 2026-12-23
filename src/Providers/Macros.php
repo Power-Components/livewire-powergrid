@@ -245,19 +245,21 @@ class Macros
             return $this;
         });
 
-        Button::macro('confirm', function (?string $message = null): TurbineButton {
+        Button::macro('confirm', function (?string $message = null, bool $danger = false): TurbineButton {
             $this->attributes([
+                ...($danger ? ['data-pg-confirm-danger' => 'true'] : []),
                 'wire:confirm' => $message ?? trans('livewire-powergrid::datatable.buttons_macros.confirm.message'),
             ]);
 
             return $this;
         });
 
-        Button::macro('confirmPrompt', function (?string $message = null, string $confirmValue = 'Confirm'): TurbineButton {
+        Button::macro('confirmPrompt', function (?string $message = null, string $confirmValue = 'Confirm', bool $danger = false): TurbineButton {
             $message = $message ?? trans('livewire-powergrid::datatable.buttons_macros.confirm_prompt.message', ['confirm_value' => $confirmValue]);
             $confirmValue = trim($confirmValue);
 
             $this->attributes([
+                ...($danger ? ['data-pg-confirm-danger' => 'true'] : []),
                 'wire:confirm.prompt' => "$message | $confirmValue",
             ]);
 
