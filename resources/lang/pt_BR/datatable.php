@@ -87,4 +87,11 @@ return [
         'help' => 'Filtros na busca',
         'hint' => 'Digite chave:valor na busca. Compare com > >= < <=, use a..b para intervalo, a,b para qualquer um e -chave:valor para excluir. Clique num exemplo para adicioná-lo.',
     ],
+    'selection' => [
+        'page_selected' => 'Todos os registros desta página estão selecionados.',
+        'select_all' => 'Selecionar todos os :total registros',
+        'select_all_matching' => 'Selecionar todos os registros encontrados',
+        'all_selected' => 'Todos os :total registros estão selecionados.',
+        'clear' => 'Limpar seleção',
+    ],
 ];

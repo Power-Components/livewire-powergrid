@@ -139,12 +139,19 @@ class Tailwind extends Theme
             )
         );
 
-        return array_replace_recursive($table, ['table' => ['action_group' => [
-            'wrapper' => 'relative inline-flex align-middle',
-            'trigger' => 'inline-flex items-center gap-1 rounded-md p-1 text-sm text-zinc-500 hover:bg-zinc-100 hover:text-zinc-700 dark:text-zinc-400 dark:hover:bg-zinc-700 dark:hover:text-zinc-200 focus-visible:outline-2 focus-visible:outline-accent',
-            'panel' => 'z-50 min-w-40 rounded-md border border-zinc-200 bg-white py-1 text-start text-sm text-zinc-700 shadow-lg dark:border-zinc-600 dark:bg-zinc-800 dark:text-zinc-200',
-            'item' => 'block hover:bg-zinc-50 dark:hover:bg-zinc-700 [&>*]:flex [&>*]:w-full [&>*]:items-center [&>*]:gap-2 [&>*]:px-3 [&>*]:py-1.5 [&>*]:text-start',
-        ]]]);
+        return array_replace_recursive($table, ['table' => [
+            'action_group' => [
+                'wrapper' => 'relative inline-flex align-middle',
+                'trigger' => 'inline-flex items-center gap-1 rounded-md p-1 text-sm text-zinc-500 hover:bg-zinc-100 hover:text-zinc-700 dark:text-zinc-400 dark:hover:bg-zinc-700 dark:hover:text-zinc-200 focus-visible:outline-2 focus-visible:outline-accent',
+                'panel' => 'z-50 min-w-40 rounded-md border border-zinc-200 bg-white py-1 text-start text-sm text-zinc-700 shadow-lg dark:border-zinc-600 dark:bg-zinc-800 dark:text-zinc-200',
+                'item' => 'block hover:bg-zinc-50 dark:hover:bg-zinc-700 [&>*]:flex [&>*]:w-full [&>*]:items-center [&>*]:gap-2 [&>*]:px-3 [&>*]:py-1.5 [&>*]:text-start',
+            ],
+            'select_all' => [
+                'tr' => 'bg-accent-50/60 dark:bg-zinc-700/60',
+                'td' => 'px-3 py-2 text-start text-sm text-zinc-700 dark:text-zinc-200',
+                'button' => 'ms-1 font-medium text-accent-700 underline underline-offset-2 hover:text-accent-800 dark:text-accent-300',
+            ],
+        ]]);
     }
 
     /** @return array<string, mixed> */

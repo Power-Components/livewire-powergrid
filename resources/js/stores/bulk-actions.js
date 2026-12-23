@@ -1,6 +1,9 @@
 window.pgAlpine.store('pgBulkActions', {
     selected: {},
 
+    // Records taken by "Select all", per table; null or missing: only the ticked rows count.
+    totals: {},
+
     init() {
         window.addEventListener('pgBulkActions::addMore', (event) => {
             const params = livewireEventPayload(event)
@@ -54,7 +57,15 @@ window.pgAlpine.store('pgBulkActions', {
         return this.selected[tableName] ?? []
     },
 
+    setTotal(tableName, total) {
+        this.totals[tableName] = total
+    },
+
     count(tableName) {
+        if (typeof this.totals[tableName] === 'number') {
+            return this.totals[tableName]
+        }
+
         if (typeof this.selected[tableName] === 'undefined') {
             return 0
         }
@@ -64,10 +75,12 @@ window.pgAlpine.store('pgBulkActions', {
 
     clear(tableName) {
         this.selected[tableName] = []
+        this.totals[tableName] = null
     },
 
     clearAll() {
         this.selected = {}
+        this.totals = {}
     }
 })
 
