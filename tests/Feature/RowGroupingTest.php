@@ -73,7 +73,8 @@ it('orders the groups descending', function () {
 });
 
 it('lets each group collapse its rows', function () {
-    $html = Livewire::test(groupingTable())->html();
+    // Row attributes are printed escaped: compare what the browser reads.
+    $html = html_entity_decode(Livewire::test(groupingTable())->html(), ENT_QUOTES);
 
     $fruit = md5('fruit');
 
