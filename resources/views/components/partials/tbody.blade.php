@@ -75,9 +75,12 @@
                         $class .= ' ' . theme('table.layout.tr_not_striped');
                     }
                     $rowUrl = $__partial->rowUrl($row);
+                    // The browser refuses to open other schemes (javascript:, data:): such a row is not a link.
+                    $rowUrlScheme = $rowUrl !== null ? strtolower((string) parse_url(trim($rowUrl), PHP_URL_SCHEME)) : '';
+                    $rowClass = $class;
                     $linkAttributes = [];
-                    if ($rowUrl !== null) {
-                        $class .= ' ' . theme('table.layout.tr_clickable');
+                    if ($rowUrl !== null && in_array($rowUrlScheme, ['', 'http', 'https'], true)) {
+                        $rowClass .= ' ' . theme('table.layout.tr_clickable');
                         $linkAttributes = ['x-pg-row-link' => true, 'data-pg-row-url' => $rowUrl, 'tabindex' => '0'];
                     }
                 @endphp
@@ -85,7 +88,7 @@
                 <tr {{ $__partial->rowAttributes($row, new \Illuminate\View\ComponentAttributeBag([
                     'wire:key' => 'row-' . $rowId,
                     'data-pg-row-id' => $rowId,
-                    'class' => $class,
+                    'class' => $rowClass,
                     ...$groupAttributes,
                     ...$linkAttributes,
                 ])) }}>
