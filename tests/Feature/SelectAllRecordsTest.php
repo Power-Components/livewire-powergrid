@@ -17,7 +17,7 @@ beforeEach(function () {
     DB::table('select_items')->insert(collect(range(1, 12))->map(fn ($i) => ['name' => ($i <= 5 ? 'apple ' : 'pear ').$i])->all());
 });
 
-function selectAllTable(?Closure $rules = null, bool $hidePears = false): string
+function selectAllTable(?Closure $rules = null, bool $hidePears = false, string $recordCount = 'full'): string
 {
     $component = new class() extends PowerGridComponent
     {
@@ -26,6 +26,8 @@ function selectAllTable(?Closure $rules = null, bool $hidePears = false): string
         public static ?Closure $rules = null;
 
         public static bool $hidePears = false;
+
+        public static string $recordCount = 'full';
 
         /** @var array<string, mixed> */
         public array $bulk = [];
@@ -37,7 +39,7 @@ function selectAllTable(?Closure $rules = null, bool $hidePears = false): string
             return [
                 PowerGrid::filterBuilder(),
                 PowerGrid::exportable('items')->type(Exportable::TYPE_CSV),
-                PowerGrid::footer()->showPerPage(5)->showRecordCount(),
+                PowerGrid::footer()->showPerPage(5)->showRecordCount(self::$recordCount),
             ];
         }
 
@@ -83,6 +85,7 @@ function selectAllTable(?Closure $rules = null, bool $hidePears = false): string
 
     $component::$rules = $rules;
     $component::$hidePears = $hidePears;
+    $component::$recordCount = $recordCount;
 
     return $component::class;
 }
@@ -279,4 +282,26 @@ it('leaves out blocked rows of a collection datasource', function () {
 
     expect($test->instance()->selectedKeys())->toBe(['1', '3'])
         ->and($test->get('selectedAllCount'))->toBe(2);
+});
+
+it('leaves out the ticked rows the search no longer matches', function () {
+    $test = Livewire::test(selectAllTable())
+        ->set('checkboxValues', ['1', '2', '6'])
+        ->set('search', 'pear');
+
+    expect($test->instance()->selectedKeys())->toBe(['6'])
+        ->and($test->instance()->selectedRecordsQuery()->pluck('id')->all())->toBe([6])
+        ->and($test->get('checkboxValues'))->toBe(['1', '2', '6']);
+});
+
+it('offers it with simple pagination only while there is another page', function () {
+    Livewire::test(selectAllTable(recordCount: 'min'))
+        ->assertSeeHtml('wire:click="selectAllRecords"')
+        ->call('gotoPage', 3)
+        ->assertSeeHtml('wire:click="selectAllRecords"');
+
+    DB::table('select_items')->where('id', '>', 5)->delete();
+
+    Livewire::test(selectAllTable(recordCount: 'min'))
+        ->assertDontSeeHtml('wire:click="selectAllRecords"');
 });

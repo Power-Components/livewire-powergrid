@@ -81,15 +81,16 @@ trait Checkbox
     }
 
     /**
-     * The checkbox attribute of every selected record: the ticked rows, or, after "Select all", every
-     * record the grid's filters and search match, except rows whose checkbox a rule hides or disables. Prefer selectedRecordsQuery() for large tables.
+     * The checkbox attribute of every selected record: the ticked rows the grid's filters and search still
+     * match, or, after "Select all", every record they match, except rows whose checkbox a rule hides or
+     * disables. The same records as selectedRecordsQuery(), which is better for large tables.
      *
      * @return list<string>
      */
     public function selectedKeys(): array
     {
         if (! $this->allRecordsSelected()) {
-            return $this->checkboxValues;
+            return $this->tickedKeysStillMatching();
         }
 
         $query = $this->selectedRecordsQuery();
@@ -99,6 +100,24 @@ trait Checkbox
             : collect((new ExportEngine())->prepareDataset($this, []))->pluck($this->checkboxAttribute)->diff($this->blockedSelectionKeys());
 
         return array_values(array_map(fn (mixed $key): string => is_scalar($key) ? (string) $key : '', $keys->all()));
+    }
+
+    /** @return list<string> */
+    private function tickedKeysStillMatching(): array
+    {
+        if ($this->checkboxValues === []) {
+            return [];
+        }
+
+        $query = $this->selectedRecordsQuery();
+
+        $matching = $query !== null
+            ? $query->pluck($this->qualifiedCheckboxAttribute($query))
+            : collect((new ExportEngine())->prepareDataset($this, []))->pluck($this->checkboxAttribute);
+
+        $matchingKeys = array_map(fn (mixed $key): string => is_scalar($key) ? (string) $key : '', $matching->all());
+
+        return array_values(array_intersect($this->checkboxValues, $matchingKeys));
     }
 
     /**
