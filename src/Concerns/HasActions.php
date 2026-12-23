@@ -5,7 +5,7 @@ namespace PowerComponents\LivewirePowerGrid\Concerns;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\{Blade, Cache};
 use Illuminate\View\ComponentAttributeBag;
-use PowerComponents\LivewirePowerGrid\PowerGridComponent;
+use PowerComponents\LivewirePowerGrid\{ActionGroup, PowerGridComponent};
 use PowerComponents\LivewirePowerGrid\Support\Actions\{ButtonRenderer, ResolvedActionRule};
 use PowerComponents\Turbine\Button;
 
@@ -133,6 +133,10 @@ trait HasActions
 
         $actions = collect($this->actions($row)) // @phpstan-ignore-line
             ->map(function ($button) use ($row, $rules) {
+                if ($button instanceof ActionGroup) {
+                    return ButtonRenderer::resolveGroup($button, $row, $rules);
+                }
+
                 /** @var Button $button */
                 return ButtonRenderer::resolve($button, $row, $rules);
             })
