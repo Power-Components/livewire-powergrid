@@ -80,6 +80,30 @@ input.flatpickr-input {
     background-color: var(--color-base-300, #3f3f46);
 }
 
+/*
+ * SlimSelect takes its colours from variables on :root, always light. Set there too: the open list
+ * is appended to <body>, outside the table.
+ */
+:root[data-theme] {
+    --ss-bg-color: var(--color-base-100, #fff);
+    --ss-font-color: var(--color-base-content, #4d4d4d);
+    --ss-border-color: var(--color-base-300, #dcdee2);
+    --ss-disabled-color: var(--color-base-200, #dcdee2);
+}
+
+:root.dark {
+    --ss-bg-color: var(--color-base-100, var(--color-zinc-800, #27272a));
+    --ss-font-color: var(--color-base-content, var(--color-zinc-300, #d4d4d8));
+    --ss-border-color: var(--color-base-300, var(--color-zinc-600, #52525b));
+    --ss-disabled-color: var(--color-base-200, var(--color-zinc-700, #3f3f46));
+}
+
+/* SlimSelect copies the classes of the <select>: DaisyUI would draw a second arrow. */
+.ss-main.select,
+.ss-content.select {
+    background-image: none;
+}
+
 /* Column::sticky(): offsets come from pgSticky. Backgrounds use :where() so any background class
    on the cell wins; header cells take the thead's own background, body cells the theme's token. */
 .pg-table [data-pg-sticky] {

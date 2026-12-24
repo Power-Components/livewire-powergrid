@@ -8,7 +8,6 @@
 ])
 
 <div
-    class="mt-2 sm:mt-0"
     id="pg-header-export"
     wire:key="export-dropdown-wrapper-{{ $tableName }}"
 >

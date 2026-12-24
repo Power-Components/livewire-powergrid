@@ -33,7 +33,7 @@ class Flux extends Theme
         return $this->section('layout', fn (Components\Layout $layout) => $layout
             ->container('space-y-4')
             ->wrapper('space-y-4')
-            ->card('rounded-xl border border-zinc-200 bg-white dark:border-zinc-700 dark:bg-zinc-900 overflow-visible')
+            ->card('rounded-xl border border-zinc-200 bg-white dark:border-zinc-700 dark:bg-zinc-900 dark:scheme-dark overflow-visible')
         );
     }
 
@@ -68,7 +68,7 @@ class Flux extends Theme
                 ->menu('dark:bg-zinc-900')
             )
             ->filters(fn (Components\HeaderButton $button) => $button
-                ->wrapper('flex mt-2 sm:mt-0 gap-3')
+                ->wrapper('flex gap-3')
                 ->button($this->triggerButton())
                 ->iconClass('w-5 h-5 shrink-0')
                 ->label('ml-2')
@@ -107,7 +107,7 @@ class Flux extends Theme
                 ->thead('bg-white dark:bg-white/10')
                 ->tr('border-b border-zinc-100 dark:border-zinc-700 hover:bg-zinc-50 dark:hover:bg-zinc-800/60')
                 ->theadTr('hover:bg-transparent! dark:hover:bg-transparent!')
-                ->emptyState('px-6 py-12 text-center text-sm text-zinc-500 dark:text-zinc-400')
+                ->emptyState('px-6 py-12 text-center max-md:text-start text-sm text-zinc-500 dark:text-zinc-400')
                 ->th('font-medium px-3 py-3 first:ps-4 last:pe-4 text-start text-sm text-zinc-800 whitespace-nowrap dark:text-white')
                 ->thActions('font-medium px-3 py-3 first:ps-4 last:pe-4 text-end text-sm text-zinc-800 whitespace-nowrap dark:text-white')
                 ->tbody('text-sm text-zinc-800 dark:text-zinc-200')

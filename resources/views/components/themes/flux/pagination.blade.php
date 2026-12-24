@@ -20,7 +20,7 @@
             </div>
         @endif
     @elseif ($paginator->hasPages())
-        <flux:pagination :paginator="$paginator" class="justify-between! md:justify-end! gap-2! border-t-0! pt-0!" scroll-to />
+        <flux:pagination :paginator="$paginator" class="w-full justify-between! md:justify-end! gap-2! border-t-0! pt-0!" scroll-to />
     @elseif (! method_exists($paginator, 'getCursorName'))
         @if($recordCount === 'full')
             <p class="{{ theme('pagination.count_text') }} ml-auto">

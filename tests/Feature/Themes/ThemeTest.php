@@ -242,7 +242,7 @@ it('resolves tabs as a theme-aware token group across the three themes', functio
         ->and($daisyui->resolveView('tabs'))->toBe('livewire-powergrid::components.themes.tailwind.tabs')
         ->and($flux->resolveView('tabs'))->toBe('powergrid-plugins::Tabs.themes.flux')
         // each theme styles tabs through its own tokens
-        ->and($tailwind->get('tabs.tab_active'))->toBe('bg-gray-100 text-gray-900 shadow-sm dark:bg-gray-700 dark:text-white')
+        ->and($tailwind->get('tabs.tab_active'))->toBe('bg-zinc-100 text-zinc-900 shadow-sm dark:bg-zinc-700 dark:text-white')
         ->and($daisyui->get('tabs.list'))->toBe('tabs tabs-box')
         ->and($daisyui->get('tabs.tab'))->toBe('tab gap-2')
         ->and($daisyui->get('tabs.tab_active'))->toBe('tab-active')
