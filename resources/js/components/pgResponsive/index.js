@@ -77,7 +77,8 @@ if (!window.pgResponsiveCommitHook) {
         }
 
         Livewire.hook('commit', ({ component, succeed, fail }) => {
-            if (component.ephemeral.setUp && component.ephemeral.setUp.hasOwnProperty('responsive')) {
+            // Read from the DOM: the server keeps setUp.responsive out of the browser state.
+            if (component.el.querySelector('[x-data="pgResponsive"]')) {
                 succeed(() => {
                     queueMicrotask(() => {
                         window.dispatchEvent(
