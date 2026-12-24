@@ -131,3 +131,29 @@ input.flatpickr-input {
 .pg-table [data-pg-sticky="right"] {
     right: 0;
 }
+
+/* PowerGrid::virtualScroll(): the header stays in place and every row has the same height (see pgVirtualScroll). */
+.pg-virtual-scroll {
+    overflow-anchor: none;
+}
+
+.pg-virtual-scroll .pg-table thead {
+    position: sticky;
+    top: 0;
+    z-index: 3;
+}
+
+.pg-virtual-scroll .pg-table tr[data-pg-row-id] {
+    height: var(--pg-row-height);
+}
+
+.pg-virtual-scroll .pg-table tr[data-pg-row-id] > td {
+    white-space: nowrap;
+}
+
+.pg-virtual-scroll .pg-table tr[wire\:key^="pg-select-all-"] > td {
+    position: sticky;
+    top: var(--pg-head-height, 0);
+    z-index: 2;
+    background-color: var(--pg-sticky-bg);
+}

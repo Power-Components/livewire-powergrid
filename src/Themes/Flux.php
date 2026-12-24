@@ -104,7 +104,7 @@ class Flux extends Theme
             ->layout(fn (Components\Layout $layout) => $layout
                 ->container('overflow-x-auto relative border-t border-zinc-200 dark:border-zinc-700 dark:bg-zinc-900')
                 ->table('min-w-full')
-                ->thead('bg-white dark:bg-white/10')
+                ->thead('bg-white dark:bg-[color-mix(in_srgb,white_10%,var(--color-zinc-900))]')
                 ->tr('border-b border-zinc-100 dark:border-zinc-700 hover:bg-zinc-50 dark:hover:bg-zinc-800/60')
                 ->theadTr('hover:bg-transparent! dark:hover:bg-transparent!')
                 ->emptyState('px-6 py-12 text-center max-md:text-start text-sm text-zinc-500 dark:text-zinc-400')

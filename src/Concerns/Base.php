@@ -152,7 +152,7 @@ trait Base
      */
     public function resolvedSetUp(): array
     {
-        return $this->keyComponentsByName($this->setUp());
+        return $this->withVirtualScroll($this->keyComponentsByName($this->setUp()));
     }
 
     /**

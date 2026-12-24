@@ -43,9 +43,15 @@
                     'pg-table-responsive',
                     'overflow-auto' => $readyToLoad,
                     'overflow-hidden' => !$readyToLoad,
+                    'pg-virtual-scroll' => isset($this->setUp['virtualScroll']),
                     theme('table.layout.container'),
                 ])
                 @isset($this->setUp['responsive']) x-data="pgResponsive" @endisset
+                @isset($this->setUp['virtualScroll'])
+                    x-data="pgVirtualScroll"
+                    tabindex="0"
+                    style="max-height: {{ data_get($this->setUp, 'virtualScroll.height') }}"
+                @endisset
             >
                 <div @if ($this->hasResizableColumns()) x-data="pgColumnResize" data-pg-resize class="relative" @endif>
                     @if ($this->hasResizableColumns())
