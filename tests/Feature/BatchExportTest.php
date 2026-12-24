@@ -383,6 +383,55 @@ it('applies transformQuery and grid state inside the queued export job', functio
         ->not->toContain('Sushi');
 })->requiresOpenSpout();
 
+it('queues only the rows of a Collection that match the search', function () {
+    Bus::fake();
+    Storage::fake('local');
+
+    $component = new class() extends PowerGridComponent
+    {
+        public string $tableName = 'test-batch-collection-search';
+
+        public function datasource()
+        {
+            return collect([['id' => 1, 'name' => 'Pizza'], ['id' => 2, 'name' => 'Sushi'], ['id' => 3, 'name' => 'Pizza Calabresa']]);
+        }
+
+        public function setUp(): array
+        {
+            return [PowerGrid::exportable('collection')->type(Exportable::TYPE_CSV)->queues(1)];
+        }
+
+        public function fields(): PowerGridFields
+        {
+            return PowerGrid::fields()->add('id')->add('name');
+        }
+
+        public function columns(): array
+        {
+            return [Column::make('ID', 'id'), Column::make('Name', 'name')->searchable()];
+        }
+    };
+
+    Livewire::test($component::class)
+        ->set('search', 'Pizza')
+        ->call('exportToCsv', false);
+
+    $job = null;
+    Bus::assertBatched(function (PendingBatch $batch) use (&$job) {
+        $job = $batch->jobs[0];
+
+        return true;
+    });
+
+    expect(invade($job)->filtered)->toBe([1, 3]);
+
+    $job->handle();
+
+    expect(Storage::disk('local')->get(invade($job)->fileName))
+        ->toContain('Pizza Calabresa')
+        ->not->toContain('Sushi');
+})->requiresOpenSpout();
+
 it('does not start a second queued export while one is running', function () {
     Bus::fake();
 
