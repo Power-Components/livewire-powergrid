@@ -13,9 +13,12 @@ const MAX_PHYSICAL_HEIGHT = 30_000_000
 
 const even = (number) => Math.ceil(number / 2) * 2
 
-/** The page that holds rows [first, last) with the most room, mostly ahead of the scroll (direction 1 down, -1 up). */
-export function pickWindow(first, last, total, direction = 0) {
-    const smallest = even(Math.max(MIN_ROWS, (last - first) * RENDERED))
+/**
+ * The page that holds rows [first, last) with the most room, mostly ahead of the scroll (direction 1 down, -1 up).
+ * Never longer than max (max_per_page): the server would shorten it and answer with other rows.
+ */
+export function pickWindow(first, last, total, direction = 0, max = Infinity) {
+    const smallest = Math.min(even(Math.max(MIN_ROWS, (last - first) * RENDERED)), Math.max(1, Math.floor(max / 4)) * 2)
     let best = null
 
     for (let size = smallest; size < smallest * 2; size += 2) {
@@ -31,8 +34,10 @@ export function pickWindow(first, last, total, direction = 0) {
 }
 
 /** Whether rows [first, last) are rendered with rows to spare where the scroll goes, or up to the end of the table. */
-export function isCovered(first, last, { offset, count, total }, direction = 0) {
-    const room = Math.ceil((last - first) * ROOM)
+export function isCovered(first, last, { offset, count, total, max = Infinity }, direction = 0) {
+    // With a low max_per_page there is less to spare, and none below four screens of rows.
+    const spare = Math.max(0, max - (last - first) * RENDERED) * ROOM / RENDERED
+    const room = Math.ceil(Math.min((last - first) * ROOM, spare))
 
     return (offset === 0 || first - (direction > 0 ? 0 : room) >= offset)
         && (offset + count >= total || last + (direction < 0 ? 0 : room) <= offset + count)

@@ -76,6 +76,7 @@ window.pgAlpine.data('pgVirtualScroll', () => ({
             offset: Number(body.dataset.pgOffset),
             count: rows.length,
             total,
+            max: Number(body.dataset.pgMax) || Infinity,
             rowHeight,
             spacer: spacerRowHeight(rowHeight, total, window.devicePixelRatio),
             query: body.dataset.pgQuery,
@@ -150,16 +151,16 @@ window.pgAlpine.data('pgVirtualScroll', () => ({
     async update() {
         if (this.busy || !this.view?.total) return
 
-        const { total, rowHeight } = this.view
+        const { total, max, rowHeight } = this.view
         const screen = Math.ceil((this.$el.clientHeight - this.table().tHead.offsetHeight) / rowHeight) + 1
         const first = Math.min(Math.max(0, Math.floor(rowAt(this.top(), this.view))), Math.max(0, total - screen))
         const last = Math.min(total, first + screen)
 
         if (isCovered(first, last, this.view, this.direction)) return
 
-        const { page, size } = pickWindow(first, last, total, this.direction)
+        const { page, size } = pickWindow(first, last, total, this.direction, max)
 
-        // The server already answered this one and may have capped its size (max_per_page): asking again changes nothing.
+        // Already answered: with a very low max_per_page even the best page misses rows, and asking again changes nothing.
         if (this.requested === `${page}:${size}`) return
 
         this.requested = `${page}:${size}`

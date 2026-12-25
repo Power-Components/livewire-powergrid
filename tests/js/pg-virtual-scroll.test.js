@@ -17,6 +17,20 @@ test('every position gets a window with rows to spare where the scroll goes', ()
     }
 })
 
+test('with a low max_per_page every position still gets all its rows, in pages the server does not shorten', () => {
+    for (const [visible, max] of [[12, 100], [20, 100], [20, 81], [52, 208], [130, 1000]]) {
+        for (const direction of [0, 1, -1]) {
+            for (let first = 0; first <= 100_000 - visible; first += 3) {
+                const { page, size } = pickWindow(first, first + visible, 100_000, direction, max)
+                const view = { offset: (page - 1) * size, count: size, total: 100_000, max }
+
+                assert.ok(size <= max, `${size} rows with a limit of ${max}`)
+                assert.ok(isCovered(first, first + visible, view, direction), `rows ${first} to ${first + visible}, limit ${max}, direction ${direction}`)
+            }
+        }
+    }
+})
+
 test('a table shorter than a window needs a single page', () => {
     assert.deepEqual(pickWindow(0, 5, 5).page, 1)
     assert.ok(isCovered(0, 5, { offset: 0, count: 5, total: 5 }))

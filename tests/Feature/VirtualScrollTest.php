@@ -98,10 +98,12 @@ it('renders the rows the browser asks for and keeps them on the next request', f
         ->and($window['offset'])->toBe(160);
 });
 
-it('never renders more rows than max_per_page, whatever the browser asks for', function () {
+it('tells the browser max_per_page and never renders more rows', function () {
     config()->set('livewire-powergrid.max_per_page', 100);
 
-    expect(renderedWindow(virtualScrollTable()->call('showRows', 1, 1_000_000))['ids'])->toHaveCount(100);
+    $test = virtualScrollTable()->assertSeeHtml('data-pg-max="100"')->call('showRows', 1, 1_000_000);
+
+    expect(renderedWindow($test)['ids'])->toHaveCount(100);
 });
 
 it('goes back to the first rows when the search changes', function () {

@@ -22,7 +22,7 @@
     wire:key="tbody-{{ $tableName }}"
     class="pg-tbody {{ theme('table.layout.tbody') }}"
     @if ($grouping) x-data="{ collapsed: {} }" @endif
-    @if ($window) data-pg-offset="{{ $window['offset'] }}" data-pg-total="{{ $window['total'] }}" data-pg-query="{{ $window['query'] }}" @endif
+    @if ($window) data-pg-offset="{{ $window['offset'] }}" data-pg-total="{{ $window['total'] }}" data-pg-query="{{ $window['query'] }}" data-pg-max="{{ $window['max'] }}" @endif
 >
     @if ($loading)
         @include(theme_view('table.header'), ['loading' => true, '__partial' => $__partial])

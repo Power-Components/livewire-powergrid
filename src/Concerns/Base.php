@@ -194,8 +194,7 @@ trait Base
             return;
         }
 
-        $maxConfig = config('livewire-powergrid.max_per_page', config('turbine.max_per_page', 1000));
-        $maxPerPage = is_numeric($maxConfig) ? (int) $maxConfig : 1000;
+        $maxPerPage = $this->maxPerPage();
 
         if ($maxPerPage > 0 && $perPage > $maxPerPage) {
             $perPage = $maxPerPage;
@@ -204,6 +203,14 @@ trait Base
         $footer = (array) data_get($this->setUp, 'footer', []);
         $footer['perPage'] = $perPage;
         $this->setUp['footer'] = $footer;
+    }
+
+    /** Zero or less: no limit. */
+    private function maxPerPage(): int
+    {
+        $max = config('livewire-powergrid.max_per_page', config('turbine.max_per_page', 1000));
+
+        return is_numeric($max) ? (int) $max : 1000;
     }
 
     /** @param  list<mixed>  $incomingColumns */

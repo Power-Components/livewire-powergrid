@@ -35,7 +35,7 @@ trait VirtualScroll
     /**
      * Where the rendered rows are among all records; null without virtualScroll().
      *
-     * @return array{offset: int, total: int, query: string}|null
+     * @return array{offset: int, total: int, query: string, max: int}|null
      */
     public function virtualWindow(): ?array
     {
@@ -49,6 +49,7 @@ trait VirtualScroll
             'offset' => ($records->currentPage() - 1) * $records->perPage(),
             'total' => $records->total(),
             'query' => $this->selectionFingerprint(),
+            'max' => $this->maxPerPage(),
         ];
     }
 
