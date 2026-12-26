@@ -6,6 +6,10 @@ return [
         'apply_columns' => 'Uygula',
         'reset_filters' => 'Sıfırla',
         'filter' => 'Filtre',
+        'soft_deletes' => 'Silinen kayıtlar',
+        'export' => 'Dışa Aktar',
+        'filters_title' => 'Filtreler',
+        'apply_filters' => 'Uygula',
         'clear_all_filters' => 'Tümünü Temizle',
         'close' => 'Kapat',
     ],
@@ -19,6 +23,7 @@ return [
         'filtered' => 'Filtrelenmiş',
         'reorder_column' => 'Sütunu yeniden sırala',
         'resize_column' => 'Sütunu yeniden boyutlandır',
+        'active_filters' => 'Etkin filtreler',
     ],
     'placeholders' => [
         'search' => 'Arama yap...',
@@ -41,6 +46,33 @@ return [
     ],
     'boolean_filter' => [
         'all' => 'Tümü',
+    ],
+    'filter_builder' => [
+        'title' => 'Filtre Oluşturucu',
+        'trigger' => 'Filtre',
+        'match_all' => 'Tümü (VE)',
+        'match_any' => 'Herhangi biri (VEYA)',
+        'match_prefix' => 'Eşleşme:',
+        'match_suffix' => '(aşağıdaki koşullar)',
+        'and' => 'VE',
+        'or' => 'VEYA',
+        'connector' => 'Bağlaç',
+        'add_condition' => 'Ekle',
+        'apply' => 'Uygula',
+        'reset' => 'Sıfırla',
+        'remove' => 'Koşulu kaldır',
+        'column_placeholder' => 'Sütun',
+        'operator_placeholder' => 'Operatör',
+        'value_placeholder' => 'Değer',
+        'value_from' => 'Başlangıç',
+        'value_to' => 'Bitiş',
+        'no_value' => 'Değer gerekmiyor',
+        'no_conditions' => 'Henüz koşul yok',
+        'number' => [
+            'between' => 'Arasında',
+            'greater_equal' => 'Büyük veya eşit',
+            'less_equal' => 'Küçük veya eşit',
+        ],
     ],
     'input_text_options' => [
         'is' => 'Eşit',
@@ -72,10 +104,23 @@ return [
     ],
     'buttons_macros' => [
         'confirm' => [
-            'message' => 'Are you sure you want to perform this action?',
+            'message' => 'Bu işlemi gerçekleştirmek istediğinizden emin misiniz?',
+            'cancel' => 'İptal',
+            'confirm' => 'Onayla',
         ],
         'confirm_prompt' => [
-            'message' => "Are you sure you want to perform this action? \n\n Enter :confirmValue to confirm.",
+            'message' => "Bu işlemi gerçekleştirmek istediğinizden emin misiniz? \n\n Onaylamak için :confirmValue yazın.",
         ],
+    ],
+    'power_search' => [
+        'help' => 'Arama filtreleri',
+        'hint' => 'Aramaya key:value yazın. > >= < <= ile karşılaştırın, aralık için a..b, herhangi biri için a,b, hariç tutmak için -key:value kullanın. Eklemek için bir örneğe tıklayın.',
+    ],
+    'selection' => [
+        'page_selected' => 'Bu sayfadaki tüm kayıtlar seçildi.',
+        'select_all' => 'Toplam :total kaydın tümünü seç',
+        'select_all_matching' => 'Eşleşen tüm kayıtları seç',
+        'all_selected' => 'Toplam :total kaydın tümü seçildi.',
+        'clear' => 'Seçimi temizle',
     ],
 ];
