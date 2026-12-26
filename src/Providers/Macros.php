@@ -246,10 +246,16 @@ class Macros
         });
 
         Button::macro('confirm', function (?string $message = null, bool $danger = false): TurbineButton {
+            $message ??= trans('livewire-powergrid::datatable.buttons_macros.confirm.message');
+
             $this->attributes([
                 ...($danger ? ['data-pg-confirm-danger' => 'true'] : []),
-                'wire:confirm' => $message ?? trans('livewire-powergrid::datatable.buttons_macros.confirm.message'),
+                'wire:confirm' => $message,
             ]);
+
+            // Turbine's JSON envelope drops `wire:*` attributes: other front-ends read the confirmation from here.
+            $this->confirm = $message;
+            $this->confirmIsPrompt = false;
 
             return $this;
         });
@@ -262,6 +268,14 @@ class Macros
                 ...($danger ? ['data-pg-confirm-danger' => 'true'] : []),
                 'wire:confirm.prompt' => "$message | $confirmValue",
             ]);
+
+            $this->confirm = $message;
+            $this->confirmIsPrompt = true;
+
+            // Not in Turbine 0.17.4, the oldest version allowed.
+            if (property_exists($this, 'confirmValue')) {
+                $this->confirmValue = $confirmValue;
+            }
 
             return $this;
         });

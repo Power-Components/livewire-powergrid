@@ -5,12 +5,14 @@ namespace PowerComponents\LivewirePowerGrid\Concerns;
 use Exception;
 use Illuminate\Database\Eloquent\{Builder as EloquentBuilder, Model};
 use Illuminate\Database\Eloquent\Relations\Relation;
-use Illuminate\Database\Query\Builder as QueryBuilder;
+use Illuminate\Database\Query\{Builder as QueryBuilder, Expression};
+use Illuminate\Database\Query\Grammars\SQLiteGrammar;
 use Illuminate\Pagination\AbstractPaginator;
-use Illuminate\Support\Collection;
+use Illuminate\Support\{Collection, Str};
 use Livewire\Attributes\Locked;
 use PowerComponents\Turbine\Components\Rules\RuleManager;
 use PowerComponents\Turbine\DataSource\ProcessDataSource;
+use PowerComponents\Turbine\DataSource\Support\Sql;
 use PowerComponents\Turbine\Export\ExportEngine;
 use PowerComponents\Turbine\Support\Actions\ActionsResolver;
 use PowerComponents\Turbine\Turbine;
@@ -138,13 +140,20 @@ trait Checkbox
         $attribute = $this->qualifiedCheckboxAttribute($query);
 
         if (! $this->allRecordsSelected()) {
-            return $query->whereIn($attribute, $this->checkboxValues);
+            $base = Sql::baseQuery($query);
+
+            // In a subquery, SQLite gives the result of min(id) no type, and 6 is not equal to '6'.
+            $column = ! is_string($base->from) && $base->getGrammar() instanceof SQLiteGrammar
+                ? new Expression('cast('.$base->getGrammar()->wrap($attribute).' as text)') // @phpstan-ignore argument.type
+                : $attribute;
+
+            return $this->withoutHaving($query->whereIn($column, $this->checkboxValues), $attribute);
         }
 
         $blocked = $this->blockedKeysOf($query);
 
         if (array_filter($blocked, is_string(...)) !== []) {
-            return $query->whereNotIn($attribute, $blocked);
+            return $this->withoutHaving($query->whereNotIn($attribute, $blocked), $attribute);
         }
 
         /** @var Collection<int, mixed> $keys */
@@ -152,6 +161,33 @@ trait Checkbox
 
         // Integers are inlined: databases cap the number of bound parameters.
         ($query instanceof EloquentBuilder ? $query->getQuery() : $query)->whereIntegerNotInRaw($attribute, $keys);
+
+        return $this->withoutHaving($query, $attribute);
+    }
+
+    /**
+     * Laravel ignores HAVING in an update or a delete, which would then reach rows it hides. The rows it
+     * keeps are read first and the query names them by key instead.
+     *
+     * @param  EloquentBuilder<Model>|QueryBuilder  $query
+     * @return EloquentBuilder<Model>|QueryBuilder
+     */
+    private function withoutHaving(EloquentBuilder|QueryBuilder $query, string $attribute): EloquentBuilder|QueryBuilder
+    {
+        if (! ($query instanceof EloquentBuilder ? $query->toBase() : $query)->havings) {
+            return $query;
+        }
+
+        $keys = $query->pluck($attribute);
+
+        $base = $query instanceof EloquentBuilder ? $query->getQuery() : $query;
+        $base->havings = null;
+        $base->setBindings([], 'having');
+
+        // Integers are inlined, as above.
+        $keys->every(fn (mixed $key): bool => is_int($key))
+            ? $base->whereIntegerInRaw($attribute, $keys)
+            : $base->whereIn($attribute, $keys);
 
         return $query;
     }
@@ -198,11 +234,24 @@ trait Checkbox
             return null;
         }
 
-        // Tab and scopes, then filters and search, trash state and raw column conditions.
+        // Same steps as the rows on the screen.
         /** @var EloquentBuilder<Model>|QueryBuilder $query */
-        $query = Turbine::applyColumnRawQueries($this, Turbine::applySoftDeletes($this, Turbine::applyFilters($this, $this->transformQuery($datasource))));
+        $query = Turbine::applyTransformQuery($this, Turbine::applyColumnRawQueries($this, Turbine::applySoftDeletes($this, Turbine::applyFilters($this, $datasource))));
 
-        return $query->reorder();
+        $query->reorder();
+
+        $groups = array_map(
+            fn (mixed $group): string => is_string($group) ? Str::afterLast($group, '.') : '',
+            Sql::baseQuery($query)->groups ?? [],
+        );
+
+        // With a key such as min(id), a condition on it would pick rows inside each group instead of groups.
+        if ($groups !== [] && ! in_array(Str::afterLast($this->checkboxAttribute, '.'), $groups, true)) {
+            /** @var EloquentBuilder<Model>|QueryBuilder $query */
+            $query = Sql::asTable($query);
+        }
+
+        return $query;
     }
 
     /**

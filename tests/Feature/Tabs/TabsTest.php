@@ -331,3 +331,54 @@ it('counts tab badges only over rows the transformQuery scope allows', function 
                 ->and($data['cat1']['badge'])->toBe(2);
         });
 })->requiresSQLite();
+
+it('counts in the badges only the rows the grid shows', function (Closure $datasource, ?Closure $transformQuery = null) {
+    seedTabsDishes();
+
+    $component = new class() extends PowerGridComponent
+    {
+        public string $tableName = 'test-tabs-loose-or';
+
+        public static Closure $datasource;
+
+        public static ?Closure $transformQuery;
+
+        public function datasource()
+        {
+            return (self::$datasource)();
+        }
+
+        public function transformQuery(mixed $query): mixed
+        {
+            return self::$transformQuery ? (self::$transformQuery)($query) : $query;
+        }
+
+        public function setUp(): array
+        {
+            return [PowerGrid::tabs()->add('all', label: 'All')->add('cat1', label: 'Category 1', scope: ['category_id', 1])->add('cat2', label: 'Category 2', scope: ['category_id', 2])];
+        }
+
+        public function fields(): PowerGridFields
+        {
+            return PowerGrid::fields()->add('id')->add('name');
+        }
+
+        public function columns(): array
+        {
+            return [Column::make('Name', 'name')->searchable(), Column::make('Category', 'category_id')];
+        }
+    };
+
+    $component::$datasource = $datasource;
+    $component::$transformQuery = $transformQuery;
+
+    $grid = Livewire::test($component::class)->set('search', 'D')->instance();
+    $grid->setUp = $grid->resolvedSetUp();
+
+    expect(collect($grid->tabsData()['tabs'])->pluck('badge', 'key')->all())->toBe(['all' => 1, 'cat1' => 0, 'cat2' => 1]);
+})->with([
+    'loose orWhere()' => [fn () => Dish::query()->where('name', 'A')->orWhere('name', 'D')],
+    'UNION' => [fn () => Dish::query()->where('name', 'A')->unionAll(Dish::query()->where('name', 'D'))],
+    'UNION without the column of the tab' => [fn () => Dish::query()->select('id', 'name')->where('name', 'A')->union(Dish::query()->select('id', 'name')->where('name', 'D'))],
+    'loose orWhere() in transformQuery()' => [fn () => Dish::query()->whereIn('name', ['B', 'D']), fn ($query) => $query->where('name', 'B')->orWhere('name', 'D')],
+])->requiresSQLite();

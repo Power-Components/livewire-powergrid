@@ -121,7 +121,7 @@ trait ExportableJob
             ->orderBy($property('primaryKey'));
 
         /** @var Builder<Model> $scoped */
-        $scoped = $this->componentTable->transformQuery($query);
+        $scoped = Turbine::applyTransformQuery($this->componentTable, $query);
 
         $results = $scoped
             ->offset($this->offset)

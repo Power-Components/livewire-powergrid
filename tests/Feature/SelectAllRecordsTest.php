@@ -1,11 +1,18 @@
 <?php
 
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\QueryException;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\{DB, Schema};
 use Livewire\Livewire;
 use PowerComponents\LivewirePowerGrid\{Column, PowerGridComponent, PowerGridFields};
 use PowerComponents\LivewirePowerGrid\Components\SetUp\Exportable;
 use PowerComponents\LivewirePowerGrid\Facades\{Filter, PowerGrid, Rule};
+
+class SelectItem extends Model
+{
+    public $timestamps = false;
+}
 
 beforeEach(function () {
     Schema::dropIfExists('select_items');
@@ -17,7 +24,7 @@ beforeEach(function () {
     DB::table('select_items')->insert(collect(range(1, 12))->map(fn ($i) => ['name' => ($i <= 5 ? 'apple ' : 'pear ').$i])->all());
 });
 
-function selectAllTable(?Closure $rules = null, bool $hidePears = false, string $recordCount = 'full'): string
+function selectAllTable(?Closure $rules = null, bool $hidePears = false, string $recordCount = 'full', ?Closure $datasource = null, ?Closure $transformQuery = null): string
 {
     $component = new class() extends PowerGridComponent
     {
@@ -28,6 +35,10 @@ function selectAllTable(?Closure $rules = null, bool $hidePears = false, string 
         public static bool $hidePears = false;
 
         public static string $recordCount = 'full';
+
+        public static ?Closure $datasource = null;
+
+        public static ?Closure $transformQuery = null;
 
         /** @var array<string, mixed> */
         public array $bulk = [];
@@ -45,7 +56,12 @@ function selectAllTable(?Closure $rules = null, bool $hidePears = false, string 
 
         public function datasource()
         {
-            return DB::table('select_items');
+            return self::$datasource ? (self::$datasource)() : DB::table('select_items');
+        }
+
+        public function transformQuery(mixed $query): mixed
+        {
+            return self::$transformQuery ? (self::$transformQuery)($query) : $query;
         }
 
         public function fields(): PowerGridFields
@@ -86,6 +102,8 @@ function selectAllTable(?Closure $rules = null, bool $hidePears = false, string 
     $component::$rules = $rules;
     $component::$hidePears = $hidePears;
     $component::$recordCount = $recordCount;
+    $component::$datasource = $datasource;
+    $component::$transformQuery = $transformQuery;
 
     return $component::class;
 }
@@ -305,3 +323,102 @@ it('offers it with simple pagination only while there is another page', function
     Livewire::test(selectAllTable(recordCount: 'min'))
         ->assertDontSeeHtml('wire:click="selectAllRecords"');
 });
+
+it('acts only on the selected rows when the datasource has a loose orWhere()', function (Closure $datasource) {
+    $test = Livewire::test(selectAllTable(
+        rules: fn () => [Rule::checkbox()->when(fn ($row) => $row->id === 2)->disable()],
+        datasource: $datasource,
+    ))->set('checkboxValues', ['6', '7']);
+
+    expect($test->instance()->selectedRecordsQuery()->pluck('id')->all())->toBe([6]);
+
+    $test->call('selectAllRecords')->call('runBulk');
+
+    expect($test->get('selectedAllCount'))->toBe(2)
+        ->and($test->get('bulk'))->toBe(['keys' => ['1', '6'], 'query' => 2]);
+
+    $test->call('clearSelection')->set('checkboxValues', ['6'])->instance()->selectedRecordsQuery()->delete();
+
+    expect(DB::table('select_items')->pluck('id')->all())->toBe([1, 2, 3, 4, 5, 7, 8, 9, 10, 11, 12]);
+})->with([
+    'query builder' => [fn () => DB::table('select_items')->where('id', 1)->orWhere('id', 2)->orWhere('id', 6)],
+    'Eloquent' => [fn () => SelectItem::query()->where('id', 1)->orWhere('id', 2)->orWhere('id', 6)],
+]);
+
+it('acts only on the selected rows when the datasource has a HAVING', function (Closure $datasource) {
+    $test = Livewire::test(selectAllTable(datasource: $datasource))->set('checkboxValues', ['3', '11']);
+
+    expect($test->instance()->selectedRecordsQuery()->pluck('id')->all())->toBe([11]);
+
+    $test->instance()->selectedRecordsQuery()->update(['name' => 'ticked']);
+
+    expect(DB::table('select_items')->where('name', 'ticked')->pluck('id')->all())->toBe([11]);
+
+    $test->call('selectAllRecords');
+
+    expect($test->get('selectedAllCount'))->toBe(2)
+        ->and($test->instance()->selectedKeys())->toBe(['11', '12']);
+
+    $test->instance()->selectedRecordsQuery()->delete();
+
+    expect(DB::table('select_items')->pluck('id')->all())->toBe(range(1, 10));
+})->with([
+    'query builder' => [fn () => DB::table('select_items')->select('id', 'name')->groupBy('id', 'name')->havingRaw('id > 10')],
+    'Eloquent, with a bound value' => [fn () => SelectItem::query()->select('id', 'name')->groupBy('id', 'name')->having('id', '>', 10)],
+]);
+
+it('selects the groups on the screen when their key is an aggregate', function () {
+    $test = Livewire::test(selectAllTable(datasource: fn () => DB::table('select_items')
+        ->selectRaw('min(id) as id, substr(name, 1, 4) as name, count(*) as total')
+        ->groupByRaw('substr(name, 1, 4)')
+        ->havingRaw('count(*) > ?', [4])));
+
+    $totals = fn () => $test->instance()->selectedRecordsQuery()->get()->pluck('total', 'id')->all();
+
+    $test->call('selectAllRecords');
+    expect($totals())->toEqual([1 => 5, 6 => 7]);
+
+    $test->call('clearSelection')->set('checkboxValues', ['6']);
+    expect($totals())->toEqual([6 => 7])
+        ->and(fn () => DB::transaction(fn () => $test->instance()->selectedRecordsQuery()->delete()))->toThrow(QueryException::class)
+        ->and(DB::table('select_items')->count())->toBe(12);
+});
+
+it('selects the rows on the screen when transformQuery() has a loose orWhere()', function () {
+    $test = Livewire::test(selectAllTable(transformQuery: fn ($query) => $query->where('id', '<', 3)->orWhere('id', 6)))
+        ->set('search', 'pear')
+        ->call('selectAllRecords');
+
+    $shown = collect($test->instance()->records->items())->pluck('id')->all();
+
+    expect($shown)->toBe([6])
+        ->and($test->instance()->selectedRecordsQuery()->pluck('id')->all())->toBe($shown);
+
+    $test->set('search', '')->set('checkboxValues', ['1']);
+
+    expect($test->instance()->selectedRecordsQuery()->pluck('id')->all())->toBe([1]);
+});
+
+it('selects only the rows the search finds when the datasource has a loose orWhere()', function () {
+    $test = Livewire::test(selectAllTable(datasource: fn () => DB::table('select_items')->where('id', '<', 3)->orWhere('id', 6)))
+        ->set('search', 'pear')
+        ->call('selectAllRecords');
+
+    expect($test->instance()->selectedRecordsQuery()->pluck('id')->all())->toBe([6]);
+});
+
+it('selects and deletes rows of every part of a UNION', function (Closure $datasource) {
+    $test = Livewire::test(selectAllTable(datasource: $datasource))->set('checkboxValues', ['2', '3', '6']);
+    $selected = fn () => $test->instance()->selectedRecordsQuery()->orderBy('id')->pluck('id')->all();
+
+    expect($selected())->toBe([2, 6]);
+
+    $test->set('search', 'pear')->call('selectAllRecords');
+
+    expect($selected())->toBe([6, 7])
+        ->and($test->instance()->selectedRecordsQuery()->delete())->toBe(2)
+        ->and(DB::table('select_items')->orderBy('id')->pluck('id')->all())->toBe([1, 2, 3, 4, 5, 8, 9, 10, 11, 12]);
+})->with([
+    'query builder' => [fn () => DB::table('select_items')->whereIn('id', [1, 2])->union(DB::table('select_items')->whereIn('id', [6, 7]))],
+    'Eloquent' => [fn () => SelectItem::query()->whereIn('id', [1, 2])->union(SelectItem::query()->whereIn('id', [6, 7]))],
+]);
