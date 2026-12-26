@@ -202,6 +202,13 @@ trait Checkbox
         /** @var EloquentBuilder<Model>|QueryBuilder $query */
         $query = Turbine::applyColumnRawQueries($this, Turbine::applySoftDeletes($this, Turbine::applyFilters($this, $this->transformQuery($datasource))));
 
+        // One group, or a loose orWhere() of the grid lets rows around the condition that picks the selected ones.
+        $base = $query instanceof EloquentBuilder ? $query->getQuery() : $query;
+        $group = $base->forNestedWhere();
+        $group->mergeWheres($base->wheres, $base->getRawBindings()['where']);
+        $base->wheres = [];
+        $base->setBindings([])->addNestedWhereQuery($group);
+
         return $query->reorder();
     }
 

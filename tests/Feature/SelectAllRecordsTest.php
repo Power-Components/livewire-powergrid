@@ -1,11 +1,17 @@
 <?php
 
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\{DB, Schema};
 use Livewire\Livewire;
 use PowerComponents\LivewirePowerGrid\{Column, PowerGridComponent, PowerGridFields};
 use PowerComponents\LivewirePowerGrid\Components\SetUp\Exportable;
 use PowerComponents\LivewirePowerGrid\Facades\{Filter, PowerGrid, Rule};
+
+class SelectItem extends Model
+{
+    public $timestamps = false;
+}
 
 beforeEach(function () {
     Schema::dropIfExists('select_items');
@@ -17,7 +23,7 @@ beforeEach(function () {
     DB::table('select_items')->insert(collect(range(1, 12))->map(fn ($i) => ['name' => ($i <= 5 ? 'apple ' : 'pear ').$i])->all());
 });
 
-function selectAllTable(?Closure $rules = null, bool $hidePears = false, string $recordCount = 'full'): string
+function selectAllTable(?Closure $rules = null, bool $hidePears = false, string $recordCount = 'full', ?Closure $datasource = null): string
 {
     $component = new class() extends PowerGridComponent
     {
@@ -28,6 +34,8 @@ function selectAllTable(?Closure $rules = null, bool $hidePears = false, string 
         public static bool $hidePears = false;
 
         public static string $recordCount = 'full';
+
+        public static ?Closure $datasource = null;
 
         /** @var array<string, mixed> */
         public array $bulk = [];
@@ -45,7 +53,7 @@ function selectAllTable(?Closure $rules = null, bool $hidePears = false, string 
 
         public function datasource()
         {
-            return DB::table('select_items');
+            return self::$datasource ? (self::$datasource)() : DB::table('select_items');
         }
 
         public function fields(): PowerGridFields
@@ -86,6 +94,7 @@ function selectAllTable(?Closure $rules = null, bool $hidePears = false, string 
     $component::$rules = $rules;
     $component::$hidePears = $hidePears;
     $component::$recordCount = $recordCount;
+    $component::$datasource = $datasource;
 
     return $component::class;
 }
@@ -305,3 +314,24 @@ it('offers it with simple pagination only while there is another page', function
     Livewire::test(selectAllTable(recordCount: 'min'))
         ->assertDontSeeHtml('wire:click="selectAllRecords"');
 });
+
+it('acts only on the selected rows when the datasource has a loose orWhere()', function (Closure $datasource) {
+    $test = Livewire::test(selectAllTable(
+        rules: fn () => [Rule::checkbox()->when(fn ($row) => $row->id === 2)->disable()],
+        datasource: $datasource,
+    ))->set('checkboxValues', ['6', '7']);
+
+    expect($test->instance()->selectedRecordsQuery()->pluck('id')->all())->toBe([6]);
+
+    $test->call('selectAllRecords')->call('runBulk');
+
+    expect($test->get('selectedAllCount'))->toBe(2)
+        ->and($test->get('bulk'))->toBe(['keys' => ['1', '6'], 'query' => 2]);
+
+    $test->call('clearSelection')->set('checkboxValues', ['6'])->instance()->selectedRecordsQuery()->delete();
+
+    expect(DB::table('select_items')->pluck('id')->all())->toBe([1, 2, 3, 4, 5, 7, 8, 9, 10, 11, 12]);
+})->with([
+    'query builder' => [fn () => DB::table('select_items')->where('id', 1)->orWhere('id', 2)->orWhere('id', 6)],
+    'Eloquent' => [fn () => SelectItem::query()->where('id', 1)->orWhere('id', 2)->orWhere('id', 6)],
+]);
