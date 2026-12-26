@@ -138,13 +138,13 @@ trait Checkbox
         $attribute = $this->qualifiedCheckboxAttribute($query);
 
         if (! $this->allRecordsSelected()) {
-            return $query->whereIn($attribute, $this->checkboxValues);
+            return $this->withoutHaving($query->whereIn($attribute, $this->checkboxValues), $attribute);
         }
 
         $blocked = $this->blockedKeysOf($query);
 
         if (array_filter($blocked, is_string(...)) !== []) {
-            return $query->whereNotIn($attribute, $blocked);
+            return $this->withoutHaving($query->whereNotIn($attribute, $blocked), $attribute);
         }
 
         /** @var Collection<int, mixed> $keys */
@@ -152,6 +152,33 @@ trait Checkbox
 
         // Integers are inlined: databases cap the number of bound parameters.
         ($query instanceof EloquentBuilder ? $query->getQuery() : $query)->whereIntegerNotInRaw($attribute, $keys);
+
+        return $this->withoutHaving($query, $attribute);
+    }
+
+    /**
+     * Laravel ignores HAVING in an update or a delete, which would then reach rows it hides. The rows it
+     * keeps are read first and the query names them by key instead.
+     *
+     * @param  EloquentBuilder<Model>|QueryBuilder  $query
+     * @return EloquentBuilder<Model>|QueryBuilder
+     */
+    private function withoutHaving(EloquentBuilder|QueryBuilder $query, string $attribute): EloquentBuilder|QueryBuilder
+    {
+        if (! ($query instanceof EloquentBuilder ? $query->toBase() : $query)->havings) {
+            return $query;
+        }
+
+        $keys = $query->pluck($attribute);
+
+        $base = $query instanceof EloquentBuilder ? $query->getQuery() : $query;
+        $base->havings = null;
+        $base->setBindings([], 'having');
+
+        // Integers are inlined, as above.
+        $keys->every(fn (mixed $key): bool => is_int($key))
+            ? $base->whereIntegerInRaw($attribute, $keys)
+            : $base->whereIn($attribute, $keys);
 
         return $query;
     }

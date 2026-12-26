@@ -335,3 +335,34 @@ it('acts only on the selected rows when the datasource has a loose orWhere()', f
     'query builder' => [fn () => DB::table('select_items')->where('id', 1)->orWhere('id', 2)->orWhere('id', 6)],
     'Eloquent' => [fn () => SelectItem::query()->where('id', 1)->orWhere('id', 2)->orWhere('id', 6)],
 ]);
+
+it('acts only on the selected rows when the datasource has a HAVING', function (Closure $datasource) {
+    $test = Livewire::test(selectAllTable(datasource: $datasource))->set('checkboxValues', ['3', '11']);
+
+    expect($test->instance()->selectedRecordsQuery()->pluck('id')->all())->toBe([11]);
+
+    $test->instance()->selectedRecordsQuery()->update(['name' => 'ticked']);
+
+    expect(DB::table('select_items')->where('name', 'ticked')->pluck('id')->all())->toBe([11]);
+
+    $test->call('selectAllRecords');
+
+    expect($test->get('selectedAllCount'))->toBe(2)
+        ->and($test->instance()->selectedKeys())->toBe(['11', '12']);
+
+    $test->instance()->selectedRecordsQuery()->delete();
+
+    expect(DB::table('select_items')->pluck('id')->all())->toBe(range(1, 10));
+})->with([
+    'query builder' => [fn () => DB::table('select_items')->select('id', 'name')->groupBy('id', 'name')->havingRaw('id > 10')],
+    'Eloquent, with a bound value' => [fn () => SelectItem::query()->select('id', 'name')->groupBy('id', 'name')->having('id', '>', 10)],
+]);
+
+it('selects every group a HAVING keeps', function () {
+    $test = Livewire::test(selectAllTable(datasource: fn () => DB::table('select_items')
+        ->selectRaw('min(id) as id, substr(name, 1, 4) as name')
+        ->groupByRaw('substr(name, 1, 4)')
+        ->havingRaw('count(*) > ?', [5])))->call('selectAllRecords');
+
+    expect($test->instance()->selectedRecordsQuery()->get()->pluck('name', 'id')->all())->toBe([6 => 'pear']);
+});
