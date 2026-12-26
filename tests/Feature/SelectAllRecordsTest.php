@@ -407,7 +407,7 @@ it('selects only the rows the search finds when the datasource has a loose orWhe
     expect($test->instance()->selectedRecordsQuery()->pluck('id')->all())->toBe([6]);
 });
 
-it('selects rows of every part of a UNION', function (Closure $datasource) {
+it('selects and deletes rows of every part of a UNION', function (Closure $datasource) {
     $test = Livewire::test(selectAllTable(datasource: $datasource))->set('checkboxValues', ['2', '3', '6']);
     $selected = fn () => $test->instance()->selectedRecordsQuery()->orderBy('id')->pluck('id')->all();
 
@@ -416,8 +416,8 @@ it('selects rows of every part of a UNION', function (Closure $datasource) {
     $test->set('search', 'pear')->call('selectAllRecords');
 
     expect($selected())->toBe([6, 7])
-        ->and(fn () => DB::transaction(fn () => $test->instance()->selectedRecordsQuery()->delete()))->toThrow(QueryException::class)
-        ->and(DB::table('select_items')->count())->toBe(12);
+        ->and($test->instance()->selectedRecordsQuery()->delete())->toBe(2)
+        ->and(DB::table('select_items')->orderBy('id')->pluck('id')->all())->toBe([1, 2, 3, 4, 5, 8, 9, 10, 11, 12]);
 })->with([
     'query builder' => [fn () => DB::table('select_items')->whereIn('id', [1, 2])->union(DB::table('select_items')->whereIn('id', [6, 7]))],
     'Eloquent' => [fn () => SelectItem::query()->whereIn('id', [1, 2])->union(SelectItem::query()->whereIn('id', [6, 7]))],

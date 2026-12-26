@@ -8,6 +8,7 @@ use Illuminate\Support\Collection;
 use PowerComponents\LivewirePowerGrid\{Column, PowerGridComponent};
 use PowerComponents\Turbine\{Column as TurbineColumn, Turbine};
 use PowerComponents\Turbine\DataSource\ProcessDataSource;
+use PowerComponents\Turbine\DataSource\Support\Sql;
 use stdClass;
 
 /**
@@ -122,7 +123,7 @@ abstract class PluginBase
         } elseif ($query instanceof EloquentBuilder || $query instanceof QueryBuilder) {
             /** @var EloquentBuilder<Model>|QueryBuilder $query */
             $query = Turbine::applySoftDeletes($this->component, $query);
-            $row = $query->where($this->component->primaryKey, $id)->first();
+            $row = Sql::findRow($query, $this->component->primaryKey, $id);
         } else {
             return false;
         }

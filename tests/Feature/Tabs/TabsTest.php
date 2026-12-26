@@ -355,7 +355,7 @@ it('counts in the badges only the rows the grid shows', function (Closure $datas
 
         public function setUp(): array
         {
-            return [PowerGrid::tabs()->add('all', label: 'All')->add('cat1', label: 'Category 1', scope: ['category_id', 1])];
+            return [PowerGrid::tabs()->add('all', label: 'All')->add('cat1', label: 'Category 1', scope: ['category_id', 1])->add('cat2', label: 'Category 2', scope: ['category_id', 2])];
         }
 
         public function fields(): PowerGridFields
@@ -375,9 +375,10 @@ it('counts in the badges only the rows the grid shows', function (Closure $datas
     $grid = Livewire::test($component::class)->set('search', 'D')->instance();
     $grid->setUp = $grid->resolvedSetUp();
 
-    expect(collect($grid->tabsData()['tabs'])->pluck('badge', 'key')->all())->toBe(['all' => 1, 'cat1' => 0]);
+    expect(collect($grid->tabsData()['tabs'])->pluck('badge', 'key')->all())->toBe(['all' => 1, 'cat1' => 0, 'cat2' => 1]);
 })->with([
     'loose orWhere()' => [fn () => Dish::query()->where('name', 'A')->orWhere('name', 'D')],
     'UNION' => [fn () => Dish::query()->where('name', 'A')->union(Dish::query()->where('name', 'D'))],
+    'UNION without the column of the tab' => [fn () => Dish::query()->select('id', 'name')->where('name', 'A')->union(Dish::query()->select('id', 'name')->where('name', 'D'))],
     'loose orWhere() in transformQuery()' => [fn () => Dish::query()->whereIn('name', ['B', 'D']), fn ($query) => $query->where('name', 'B')->orWhere('name', 'D')],
 ])->requiresSQLite();
