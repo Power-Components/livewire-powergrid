@@ -242,7 +242,7 @@ it('scopes editable ids against a database datasource and transformQuery', funct
 
         public function transformQuery(mixed $query): mixed
         {
-            return $query->where('name', 'like', 'Pizza%');
+            return $query->where('name', 'like', 'Pizza%')->orWhere('name', 'Pasta');
         }
 
         public function onPluginUpdated(string $plugin, string $event, array $params): void

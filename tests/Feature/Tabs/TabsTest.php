@@ -331,3 +331,37 @@ it('counts tab badges only over rows the transformQuery scope allows', function 
                 ->and($data['cat1']['badge'])->toBe(2);
         });
 })->requiresSQLite();
+
+it('counts only the filtered rows when the datasource has a loose orWhere()', function () {
+    seedTabsDishes();
+
+    $component = new class() extends PowerGridComponent
+    {
+        public string $tableName = 'test-tabs-loose-or';
+
+        public function datasource()
+        {
+            return Dish::query()->where('name', 'A')->orWhere('name', 'D');
+        }
+
+        public function setUp(): array
+        {
+            return [PowerGrid::tabs()->add('all', label: 'All')->add('cat1', label: 'Category 1', scope: ['category_id', 1])];
+        }
+
+        public function fields(): PowerGridFields
+        {
+            return PowerGrid::fields()->add('id')->add('name');
+        }
+
+        public function columns(): array
+        {
+            return [Column::make('Name', 'name')->searchable(), Column::make('Category', 'category_id')];
+        }
+    };
+
+    $grid = Livewire::test($component::class)->set('search', 'D')->instance();
+    $grid->setUp = $grid->resolvedSetUp();
+
+    expect(collect($grid->tabsData()['tabs'])->pluck('badge', 'key')->all())->toBe(['all' => 1, 'cat1' => 0]);
+})->requiresSQLite();

@@ -9,6 +9,7 @@ use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Pagination\AbstractPaginator;
 use Illuminate\Support\Collection;
 use Livewire\Attributes\Locked;
+use PowerComponents\LivewirePowerGrid\Support\WhereGroup;
 use PowerComponents\Turbine\Components\Rules\RuleManager;
 use PowerComponents\Turbine\DataSource\ProcessDataSource;
 use PowerComponents\Turbine\Export\ExportEngine;
@@ -225,16 +226,14 @@ trait Checkbox
             return null;
         }
 
-        // Tab and scopes, then filters and search, trash state and raw column conditions.
-        /** @var EloquentBuilder<Model>|QueryBuilder $query */
-        $query = Turbine::applyColumnRawQueries($this, Turbine::applySoftDeletes($this, Turbine::applyFilters($this, $this->transformQuery($datasource))));
+        WhereGroup::wrap($datasource);
 
-        // One group, or a loose orWhere() of the grid lets rows around the condition that picks the selected ones.
-        $base = $query instanceof EloquentBuilder ? $query->getQuery() : $query;
-        $group = $base->forNestedWhere();
-        $group->mergeWheres($base->wheres, $base->getRawBindings()['where']);
-        $base->wheres = [];
-        $base->setBindings([])->addNestedWhereQuery($group);
+        // Same order as the rows on the screen: with a loose orWhere() in transformQuery(), another order picks other rows.
+        /** @var EloquentBuilder<Model>|QueryBuilder $query */
+        $query = $this->transformQuery(Turbine::applyColumnRawQueries($this, Turbine::applySoftDeletes($this, Turbine::applyFilters($this, $datasource))));
+
+        // The condition that picks the selected rows comes next.
+        WhereGroup::wrap($query);
 
         return $query->reorder();
     }

@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\{Builder as EloquentBuilder, Model};
 use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Collection;
 use PowerComponents\LivewirePowerGrid\{Column, PowerGridComponent};
+use PowerComponents\LivewirePowerGrid\Support\WhereGroup;
 use PowerComponents\Turbine\{Column as TurbineColumn, Turbine};
 use PowerComponents\Turbine\DataSource\ProcessDataSource;
 use stdClass;
@@ -122,6 +123,7 @@ abstract class PluginBase
         } elseif ($query instanceof EloquentBuilder || $query instanceof QueryBuilder) {
             /** @var EloquentBuilder<Model>|QueryBuilder $query */
             $query = Turbine::applySoftDeletes($this->component, $query);
+            WhereGroup::wrap($query);
             $row = $query->where($this->component->primaryKey, $id)->first();
         } else {
             return false;
