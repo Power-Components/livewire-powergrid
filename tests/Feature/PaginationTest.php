@@ -205,3 +205,37 @@ it('applies livewire-powergrid.max_per_page to the rows fetched', function (int 
     'raised above 1000' => [5000, 1200, 1200],
     'zero disables the limit' => [0, 1200, 1200],
 ]);
+
+it('keeps only the neighbour pages on narrow screens, so the last buttons stay reachable', function () {
+    $component = new class() extends PowerGridComponent
+    {
+        public string $tableName = 'test-narrow-pagination';
+
+        public function datasource()
+        {
+            return collect(range(1, 100))->map(fn (int $id) => ['id' => $id]);
+        }
+
+        public function setUp(): array
+        {
+            return [PowerGrid::footer()->showPerPage(10)->showRecordCount()];
+        }
+
+        public function fields(): PowerGridFields
+        {
+            return PowerGrid::fields()->add('id');
+        }
+
+        public function columns(): array
+        {
+            return [Column::make('Id', 'id')];
+        }
+    };
+
+    $html = Livewire::test($component::class)->call('gotoPage', 5)->html();
+
+    preg_match_all('/<a\s+class="([^"]*)"\s+wire:click="gotoPage\(\d+, \'page\'\)"\s*>(\d+)<\/a>/', $html, $links);
+
+    expect(array_map(fn (string $class) => str_contains($class, 'max-md:hidden'), array_combine($links[2], $links[1])))
+        ->toBe([3 => true, 4 => false, 6 => false, 7 => true]);
+});

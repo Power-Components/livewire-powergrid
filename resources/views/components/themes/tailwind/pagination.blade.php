@@ -14,9 +14,9 @@
         <div class="{{ theme('pagination.count_wrapper', 'items-center justify-between w-full sm:flex-1 sm:flex') }}">
             @if ($isCursor)
             @elseif ($recordCount === 'full')
-                <div @class(['mr-3' => $paginator->hasPages()])>
+                <div @class(['sm:mr-3' => $paginator->hasPages()])>
                     <div @class([
-                        'mr-2' => $paginator->hasPages(),
+                        'sm:mr-2' => $paginator->hasPages(),
                         theme('pagination.records_text', 'leading-5 text-center text-zinc-700 text-md dark:text-zinc-300 sm:text-right'),
                     ])>
                         {{ trans('livewire-powergrid::datatable.pagination.showing') }}
@@ -29,9 +29,9 @@
                     </div>
                 </div>
             @elseif($recordCount === 'short')
-                <div @class(['mr-3' => $paginator->hasPages()])>
+                <div @class(['sm:mr-3' => $paginator->hasPages()])>
                     <p @class([
-                        'mr-2' => $paginator->hasPages(),
+                        'sm:mr-2' => $paginator->hasPages(),
                         theme('pagination.records_text', 'leading-5 text-center text-zinc-700 text-md dark:text-zinc-300 sm:text-right'),
                     ])>
                         <span class="font-semibold firstItem"> {{ $paginator->firstItem() }}</span>
@@ -42,9 +42,9 @@
                     </p>
                 </div>
             @elseif($recordCount === 'min')
-                <div @class(['mr-3' => $paginator->hasPages()])>
+                <div @class(['sm:mr-3' => $paginator->hasPages()])>
                     <p @class([
-                        'mr-2' => $paginator->hasPages(),
+                        'sm:mr-2' => $paginator->hasPages(),
                         theme('pagination.records_text', 'leading-5 text-center text-zinc-700 text-md dark:text-zinc-300 sm:text-right'),
                     ])>
                         <span class="font-semibold firstItem"> {{ $paginator->firstItem() }}</span>
@@ -60,7 +60,7 @@
                     aria-label="Pagination Navigation"
                     class="items-center justify-between sm:flex"
                 >
-                    <div class="{{ theme('pagination.nav_wrapper', 'flex justify-center mt-2 md:flex-none md:justify-end sm:mt-0') }}">
+                    <div class="{{ theme('pagination.nav_wrapper', 'flex max-sm:flex-wrap justify-center mt-2 md:flex-none md:justify-end sm:mt-0') }}">
 
                         @if (!$paginator->onFirstPage())
                             <a
@@ -117,7 +117,10 @@
                                             $page === $paginator->currentPage() - 1 ||
                                             $page === $paginator->currentPage() - 2)
                                         <a
-                                            class="{{ theme('pagination.item', 'select-none cursor-pointer relative inline-flex items-center px-3 py-2 -ml-px text-sm font-medium text-zinc-600 dark:text-zinc-200 bg-white dark:bg-zinc-600 border border-zinc-300 dark:border-transparent leading-5 hover:text-zinc-500 dark:hover:text-white focus:z-10 focus:outline-none focus:shadow-outline-blue active:bg-zinc-100 active:text-zinc-700 dark:active:bg-zinc-700 transition ease-in-out duration-150') }}"
+                                            @class([
+                                                'max-md:hidden' => abs($page - $paginator->currentPage()) === 2,
+                                                theme('pagination.item', 'select-none cursor-pointer relative inline-flex items-center px-3 py-2 -ml-px text-sm font-medium text-zinc-600 dark:text-zinc-200 bg-white dark:bg-zinc-600 border border-zinc-300 dark:border-transparent leading-5 hover:text-zinc-500 dark:hover:text-white focus:z-10 focus:outline-none focus:shadow-outline-blue active:bg-zinc-100 active:text-zinc-700 dark:active:bg-zinc-700 transition ease-in-out duration-150'),
+                                            ])
                                             wire:click="gotoPage({{ $page }}, '{{ $paginator->getPageName() }}')"
                                         >{{ $page }}</a>
                                     @endif
