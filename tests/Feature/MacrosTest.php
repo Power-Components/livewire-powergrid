@@ -5,8 +5,9 @@ use Livewire\Livewire;
 use PowerComponents\LivewirePowerGrid\Facades\PowerGrid;
 use PowerComponents\LivewirePowerGrid\{PowerGridComponent, PowerGridFields};
 use PowerComponents\LivewirePowerGrid\Tests\Concerns\Models\Dish;
-use PowerComponents\Turbine\{Button, Column};
+use PowerComponents\Turbine\{Button, Column, Fields, Turbine};
 use PowerComponents\Turbine\Components\Rules\RuleActions;
+use PowerComponents\Turbine\Response\ActionDescriptor;
 
 it('tests Column summarize sum', function () {
     $column = Column::make('Price', 'price')
@@ -445,6 +446,34 @@ it('tests Button confirmPrompt macro with default message', function () {
     expect($button->attributes)
         ->toHaveKey('wire:confirm.prompt');
 });
+
+it('describes the confirmation for front-ends that do not read wire:* attributes', function () {
+    $confirm = Button::add('test')->confirm('Are you sure?');
+    $default = Button::add('test')->confirm();
+    $prompt = Button::add('test')->confirmPrompt('Type DELETE to confirm', ' DELETE ');
+
+    expect($confirm->confirm)->toBe('Are you sure?')
+        ->and($confirm->confirmIsPrompt)->toBeFalse()
+        ->and($default->confirm)->toBe($default->attributes['wire:confirm'])
+        ->and($prompt->confirm)->toBe('Type DELETE to confirm')
+        ->and($prompt->confirmIsPrompt)->toBeTrue();
+});
+
+it('sends the confirmation in the JSON of a grid shared with another front-end', function () {
+    $actions = Turbine::make()
+        ->datasource(fn () => collect([['id' => 1]]))
+        ->fields(Fields::make()->add('id'))
+        ->columns([Column::make('Id', 'id')])
+        ->actions(fn (object $row) => [
+            Button::add('delete')->confirm('Delete it?')->dispatch('delete', ['id' => $row->id]),
+            Button::add('purge')->confirmPrompt('Type DELETE', 'DELETE'),
+        ])
+        ->envelope()->actions['1'];
+
+    expect($actions[0]->confirm)->toBe(['message' => 'Delete it?', 'prompt' => null])
+        ->and($actions[1]->confirm)->toBe(['message' => 'Type DELETE', 'prompt' => 'DELETE'])
+        ->and(json_encode($actions))->not->toContain('wire:');
+})->skip(! property_exists(ActionDescriptor::class, 'confirm'), 'Needs a Turbine release that sends confirm.');
 
 it('puts the value to type in the default confirmPrompt message', function () {
     $button = Button::add('test')->confirmPrompt(confirmValue: ' DELETE ');
