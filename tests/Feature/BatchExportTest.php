@@ -332,7 +332,7 @@ function scopedBatchExportComponent(): string
 
         public function transformQuery(mixed $query): mixed
         {
-            return $query->where('name', 'like', 'Pizza%');
+            return $query->where('name', 'like', 'Pizza%')->orWhere('name', 'Pasta');
         }
 
         public function setUp(): array
@@ -359,7 +359,7 @@ it('applies transformQuery and grid state inside the queued export job', functio
     Storage::fake('local');
     Dish::query()->forceDelete();
 
-    foreach (['Pizza Margherita', 'Pizza Calabresa', 'Sushi'] as $name) {
+    foreach (['Pasta', 'Pizza Margherita', 'Pizza Calabresa', 'Sushi'] as $name) {
         Dish::create(['name' => $name, 'price' => 10, 'category_id' => 1, 'chef_id' => 1, 'diet' => 1, 'calories' => 100, 'stored_at' => '1', 'produced_at' => now()]);
     }
 
@@ -380,6 +380,7 @@ it('applies transformQuery and grid state inside the queued export job', functio
 
     expect($csv)->toContain('Pizza Calabresa')
         ->not->toContain('Pizza Margherita')
+        ->not->toContain('Pasta')
         ->not->toContain('Sushi');
 })->requiresOpenSpout();
 

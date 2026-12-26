@@ -332,16 +332,25 @@ it('counts tab badges only over rows the transformQuery scope allows', function 
         });
 })->requiresSQLite();
 
-it('counts only the filtered rows when the datasource has a loose orWhere()', function () {
+it('counts in the badges only the rows the grid shows', function (Closure $datasource, ?Closure $transformQuery = null) {
     seedTabsDishes();
 
     $component = new class() extends PowerGridComponent
     {
         public string $tableName = 'test-tabs-loose-or';
 
+        public static Closure $datasource;
+
+        public static ?Closure $transformQuery;
+
         public function datasource()
         {
-            return Dish::query()->where('name', 'A')->orWhere('name', 'D');
+            return (self::$datasource)();
+        }
+
+        public function transformQuery(mixed $query): mixed
+        {
+            return self::$transformQuery ? (self::$transformQuery)($query) : $query;
         }
 
         public function setUp(): array
@@ -360,8 +369,15 @@ it('counts only the filtered rows when the datasource has a loose orWhere()', fu
         }
     };
 
+    $component::$datasource = $datasource;
+    $component::$transformQuery = $transformQuery;
+
     $grid = Livewire::test($component::class)->set('search', 'D')->instance();
     $grid->setUp = $grid->resolvedSetUp();
 
     expect(collect($grid->tabsData()['tabs'])->pluck('badge', 'key')->all())->toBe(['all' => 1, 'cat1' => 0]);
-})->requiresSQLite();
+})->with([
+    'loose orWhere()' => [fn () => Dish::query()->where('name', 'A')->orWhere('name', 'D')],
+    'UNION' => [fn () => Dish::query()->where('name', 'A')->union(Dish::query()->where('name', 'D'))],
+    'loose orWhere() in transformQuery()' => [fn () => Dish::query()->whereIn('name', ['B', 'D']), fn ($query) => $query->where('name', 'B')->orWhere('name', 'D')],
+])->requiresSQLite();

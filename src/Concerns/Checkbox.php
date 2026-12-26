@@ -5,13 +5,14 @@ namespace PowerComponents\LivewirePowerGrid\Concerns;
 use Exception;
 use Illuminate\Database\Eloquent\{Builder as EloquentBuilder, Model};
 use Illuminate\Database\Eloquent\Relations\Relation;
-use Illuminate\Database\Query\Builder as QueryBuilder;
+use Illuminate\Database\Query\{Builder as QueryBuilder, Expression};
+use Illuminate\Database\Query\Grammars\SQLiteGrammar;
 use Illuminate\Pagination\AbstractPaginator;
-use Illuminate\Support\Collection;
+use Illuminate\Support\{Collection, Str};
 use Livewire\Attributes\Locked;
-use PowerComponents\LivewirePowerGrid\Support\WhereGroup;
 use PowerComponents\Turbine\Components\Rules\RuleManager;
 use PowerComponents\Turbine\DataSource\ProcessDataSource;
+use PowerComponents\Turbine\DataSource\Support\Sql;
 use PowerComponents\Turbine\Export\ExportEngine;
 use PowerComponents\Turbine\Support\Actions\ActionsResolver;
 use PowerComponents\Turbine\Turbine;
@@ -139,7 +140,14 @@ trait Checkbox
         $attribute = $this->qualifiedCheckboxAttribute($query);
 
         if (! $this->allRecordsSelected()) {
-            return $this->withoutHaving($query->whereIn($attribute, $this->checkboxValues), $attribute);
+            $base = Sql::baseQuery($query);
+
+            // In a subquery, SQLite gives the result of min(id) no type, and 6 is not equal to '6'.
+            $column = ! is_string($base->from) && $base->getGrammar() instanceof SQLiteGrammar
+                ? new Expression('cast('.$base->getGrammar()->wrap($attribute).' as text)') // @phpstan-ignore argument.type
+                : $attribute;
+
+            return $this->withoutHaving($query->whereIn($column, $this->checkboxValues), $attribute);
         }
 
         $blocked = $this->blockedKeysOf($query);
@@ -226,16 +234,24 @@ trait Checkbox
             return null;
         }
 
-        WhereGroup::wrap($datasource);
-
-        // Same order as the rows on the screen: with a loose orWhere() in transformQuery(), another order picks other rows.
+        // Same steps as the rows on the screen.
         /** @var EloquentBuilder<Model>|QueryBuilder $query */
-        $query = $this->transformQuery(Turbine::applyColumnRawQueries($this, Turbine::applySoftDeletes($this, Turbine::applyFilters($this, $datasource))));
+        $query = Turbine::applyTransformQuery($this, Turbine::applyColumnRawQueries($this, Turbine::applySoftDeletes($this, Turbine::applyFilters($this, $datasource))));
 
-        // The condition that picks the selected rows comes next.
-        WhereGroup::wrap($query);
+        $query->reorder();
 
-        return $query->reorder();
+        $groups = array_map(
+            fn (mixed $group): string => is_string($group) ? Str::afterLast($group, '.') : '',
+            Sql::baseQuery($query)->groups ?? [],
+        );
+
+        // With a key such as min(id), a condition on it would pick rows inside each group instead of groups.
+        if ($groups !== [] && ! in_array(Str::afterLast($this->checkboxAttribute, '.'), $groups, true)) {
+            /** @var EloquentBuilder<Model>|QueryBuilder $query */
+            $query = Sql::asTable($query);
+        }
+
+        return $query;
     }
 
     /**

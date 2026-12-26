@@ -1,6 +1,7 @@
 <?php
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\QueryException;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\{DB, Schema};
 use Livewire\Livewire;
@@ -366,13 +367,21 @@ it('acts only on the selected rows when the datasource has a HAVING', function (
     'Eloquent, with a bound value' => [fn () => SelectItem::query()->select('id', 'name')->groupBy('id', 'name')->having('id', '>', 10)],
 ]);
 
-it('selects every group a HAVING keeps', function () {
+it('selects the groups on the screen when their key is an aggregate', function () {
     $test = Livewire::test(selectAllTable(datasource: fn () => DB::table('select_items')
-        ->selectRaw('min(id) as id, substr(name, 1, 4) as name')
+        ->selectRaw('min(id) as id, substr(name, 1, 4) as name, count(*) as total')
         ->groupByRaw('substr(name, 1, 4)')
-        ->havingRaw('count(*) > ?', [5])))->call('selectAllRecords');
+        ->havingRaw('count(*) > ?', [4])));
 
-    expect($test->instance()->selectedRecordsQuery()->get()->pluck('name', 'id')->all())->toBe([6 => 'pear']);
+    $totals = fn () => $test->instance()->selectedRecordsQuery()->get()->pluck('total', 'id')->all();
+
+    $test->call('selectAllRecords');
+    expect($totals())->toEqual([1 => 5, 6 => 7]);
+
+    $test->call('clearSelection')->set('checkboxValues', ['6']);
+    expect($totals())->toEqual([6 => 7])
+        ->and(fn () => DB::transaction(fn () => $test->instance()->selectedRecordsQuery()->delete()))->toThrow(QueryException::class)
+        ->and(DB::table('select_items')->count())->toBe(12);
 });
 
 it('selects the rows on the screen when transformQuery() has a loose orWhere()', function () {
@@ -397,3 +406,19 @@ it('selects only the rows the search finds when the datasource has a loose orWhe
 
     expect($test->instance()->selectedRecordsQuery()->pluck('id')->all())->toBe([6]);
 });
+
+it('selects rows of every part of a UNION', function (Closure $datasource) {
+    $test = Livewire::test(selectAllTable(datasource: $datasource))->set('checkboxValues', ['2', '3', '6']);
+    $selected = fn () => $test->instance()->selectedRecordsQuery()->orderBy('id')->pluck('id')->all();
+
+    expect($selected())->toBe([2, 6]);
+
+    $test->set('search', 'pear')->call('selectAllRecords');
+
+    expect($selected())->toBe([6, 7])
+        ->and(fn () => DB::transaction(fn () => $test->instance()->selectedRecordsQuery()->delete()))->toThrow(QueryException::class)
+        ->and(DB::table('select_items')->count())->toBe(12);
+})->with([
+    'query builder' => [fn () => DB::table('select_items')->whereIn('id', [1, 2])->union(DB::table('select_items')->whereIn('id', [6, 7]))],
+    'Eloquent' => [fn () => SelectItem::query()->whereIn('id', [1, 2])->union(SelectItem::query()->whereIn('id', [6, 7]))],
+]);

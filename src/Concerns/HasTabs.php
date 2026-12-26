@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 use Livewire\Attributes\Locked;
 use PowerComponents\LivewirePowerGrid\Components\SetUp\{Tab, Tabs};
-use PowerComponents\LivewirePowerGrid\Support\WhereGroup;
+use PowerComponents\Turbine\DataSource\ProcessDataSource;
 use PowerComponents\Turbine\Turbine;
 
 trait HasTabs
@@ -216,7 +216,7 @@ trait HasTabs
             return $this->tabCountsCache = [];
         }
 
-        $datasource = $this->datasource([]);
+        $datasource = ProcessDataSource::make($this)->resolveDatasource();
 
         if (! $this->queryIsBuilder($datasource)) {
             return $this->tabCountsCache = [];
@@ -227,13 +227,10 @@ trait HasTabs
         $this->activeTab = null;
 
         try {
-            $datasource = $this->transformQuery($datasource);
+            $datasource = Turbine::applyTransformQuery($this, $datasource);
         } finally {
             $this->activeTab = $activeTab;
         }
-
-        /** @var EloquentBuilder<Model>|QueryBuilder|Relation<Model, Model, mixed> $datasource */
-        WhereGroup::wrap($datasource instanceof Relation ? $datasource->getQuery() : $datasource);
 
         /** @var EloquentBuilder<Model>|QueryBuilder|Relation<Model, Model, mixed> $filtered */
         $filtered = Turbine::applyFilters($this, $datasource);
