@@ -24,7 +24,7 @@
         @if (filled(data_get($setUp, 'footer.perPage')) &&
                 count(data_get($setUp, 'footer.perPageValues')) > 1 &&
                 blank(data_get($setUp, 'footer.pagination')))
-            <div class="flex flex-row justify-center md:justify-start mb-2 md:mb-0">
+            <div class="flex flex-row justify-center sm:justify-start mb-2 sm:mb-0">
                 <div class="relative">
                     <select
                         wire:model.live="setUp.footer.perPage"

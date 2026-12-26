@@ -170,7 +170,7 @@ class DaisyUI extends Theme
             'pagination' => [
                 'count_wrapper' => 'items-center text-sm justify-between w-full sm:flex-1 sm:flex',
                 'records_text' => 'leading-5 text-center sm:text-right',
-                'nav_wrapper' => 'flex join justify-center mt-2 md:flex-none md:justify-end sm:mt-0',
+                'nav_wrapper' => 'flex max-sm:flex-wrap join justify-center mt-2 md:flex-none md:justify-end sm:mt-0',
                 'item_first' => 'btn btn-sm join-item',
                 'item_prev' => 'btn btn-sm join-item flex items-center',
                 'item_active' => 'btn btn-sm join-item btn-primary',
