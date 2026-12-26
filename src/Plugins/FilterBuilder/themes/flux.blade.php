@@ -53,10 +53,10 @@
             <div class="min-w-0 rounded-xl border border-zinc-200 p-3 dark:border-zinc-700/70 sm:p-4">
                 <div class="flex flex-col gap-2.5">
                     <template x-for="(row, index) in rows" :key="index">
-                        <div class="flex min-w-0 items-center gap-2">
+                        <div class="flex min-w-0 items-center gap-2 max-sm:flex-wrap">
                             {{-- Per-row AND/OR connector (absent on the first row) --}}
                             <template x-if="notFirst(index)">
-                                <div class="w-[4.5rem] shrink-0">
+                                <div class="w-[5.5rem] shrink-0">
                                     <flux:select
                                         size="sm"
                                         x-model="row.boolean"
@@ -70,10 +70,10 @@
                             </template>
                             {{-- Keep columns aligned with the connector rows --}}
                             <template x-if="isFirst(index)">
-                                <span class="w-[4.5rem] shrink-0" aria-hidden="true"></span>
+                                <span class="w-[5.5rem] shrink-0 max-sm:hidden" aria-hidden="true"></span>
                             </template>
 
-                            <div class="min-w-0 flex-1">
+                            <div class="min-w-0 flex-1 max-sm:basis-full">
                                 <flux:select
                                     size="sm"
                                     x-model="row.column"
@@ -87,7 +87,7 @@
                                 </flux:select>
                             </div>
 
-                            <div class="min-w-0 flex-1">
+                            <div class="min-w-0 flex-1 max-sm:basis-full">
                                 <flux:select
                                     size="sm"
                                     x-model="row.operator"

@@ -64,7 +64,7 @@
 
                         @if (!$paginator->onFirstPage())
                             <a
-                                class="{{ theme('pagination.item_first', 'cursor-pointer relative inline-flex items-center px-2 py-2 text-sm font-medium text-zinc-500 dark:text-zinc-300 bg-white dark:bg-zinc-600 border border-zinc-300 dark:border-transparent rounded-l-md leading-5 hover:text-zinc-400 focus:z-10 focus:outline-none focus:shadow-outline-blue active:bg-zinc-100 active:text-zinc-500 transition ease-in-out duration-150') }}"
+                                class="{{ theme('pagination.item_first', 'cursor-pointer relative inline-flex items-center px-2 py-2 text-sm font-medium text-zinc-500 dark:text-zinc-300 bg-white dark:bg-zinc-600 border border-zinc-300 dark:border-transparent rounded-l-md leading-5 hover:text-zinc-400 dark:hover:text-white focus:z-10 focus:outline-none focus:shadow-outline-blue active:bg-zinc-100 active:text-zinc-500 dark:active:bg-zinc-700 transition ease-in-out duration-150') }}"
                                 wire:click="gotoPage(1, '{{ $paginator->getPageName() }}')"
                             >
                                 <svg
@@ -83,7 +83,7 @@
                             </a>
 
                             <a
-                                class="{{ theme('pagination.item_prev', 'cursor-pointer relative inline-flex items-center px-2 py-2 text-sm font-medium text-zinc-500 dark:text-zinc-300 bg-white dark:bg-zinc-600 border border-zinc-300 dark:border-transparent leading-5 hover:text-zinc-400 focus:z-10 focus:outline-none focus:shadow-outline-blue active:bg-zinc-100 active:text-zinc-500 transition ease-in-out duration-150') }}"
+                                class="{{ theme('pagination.item_prev', 'cursor-pointer relative inline-flex items-center px-2 py-2 text-sm font-medium text-zinc-500 dark:text-zinc-300 bg-white dark:bg-zinc-600 border border-zinc-300 dark:border-transparent leading-5 hover:text-zinc-400 dark:hover:text-white focus:z-10 focus:outline-none focus:shadow-outline-blue active:bg-zinc-100 active:text-zinc-500 dark:active:bg-zinc-700 transition ease-in-out duration-150') }}"
                                 wire:click="previousPage('{{ $paginator->getPageName() }}')"
                                 rel="next"
                             >
@@ -109,7 +109,7 @@
                                 @foreach ($element as $page => $url)
                                     @if ($page == $paginator->currentPage())
                                         <span
-                                            class="{{ theme('pagination.item_active', 'select-none relative z-10 inline-flex items-center px-3 py-2 -ml-px text-sm font-bold text-accent-700 dark:text-zinc-300 bg-accent-100 dark:bg-zinc-700 border border-accent-300 dark:border-transparent cursor-default select-none') }}"
+                                            class="{{ theme('pagination.item_active', 'select-none relative z-10 inline-flex items-center px-3 py-2 -ml-px text-sm font-bold text-accent-700 dark:text-white bg-accent-100 dark:bg-zinc-900 border border-accent-300 dark:border-transparent cursor-default select-none') }}"
                                         >{{ $page }}</span>
                                     @elseif (
                                         $page === $paginator->currentPage() + 1 ||
@@ -117,7 +117,7 @@
                                             $page === $paginator->currentPage() - 1 ||
                                             $page === $paginator->currentPage() - 2)
                                         <a
-                                            class="{{ theme('pagination.item', 'select-none cursor-pointer relative inline-flex items-center px-3 py-2 -ml-px text-sm font-medium text-zinc-600 dark:text-zinc-400 bg-white dark:bg-zinc-600 border border-zinc-300 dark:border-transparent leading-5 hover:text-zinc-500 focus:z-10 focus:outline-none focus:shadow-outline-blue active:bg-zinc-100 active:text-zinc-700 transition ease-in-out duration-150') }}"
+                                            class="{{ theme('pagination.item', 'select-none cursor-pointer relative inline-flex items-center px-3 py-2 -ml-px text-sm font-medium text-zinc-600 dark:text-zinc-200 bg-white dark:bg-zinc-600 border border-zinc-300 dark:border-transparent leading-5 hover:text-zinc-500 dark:hover:text-white focus:z-10 focus:outline-none focus:shadow-outline-blue active:bg-zinc-100 active:text-zinc-700 dark:active:bg-zinc-700 transition ease-in-out duration-150') }}"
                                             wire:click="gotoPage({{ $page }}, '{{ $paginator->getPageName() }}')"
                                         >{{ $page }}</a>
                                     @endif
@@ -130,7 +130,7 @@
                                 @class([
                                     'block' => $paginator->lastPage() - $paginator->currentPage() >= 2,
                                     'hidden' => $paginator->lastPage() - $paginator->currentPage() < 2,
-                                    theme('pagination.item_next', 'select-none cursor-pointer relative inline-flex items-center px-2 py-2 text-sm font-medium text-zinc-500 dark:text-zinc-300 bg-white dark:bg-zinc-600 border border-zinc-300 dark:border-transparent leading-5 hover:text-zinc-400 focus:z-10 focus:outline-none focus:shadow-outline-blue active:bg-zinc-100 active:text-zinc-500 transition ease-in-out duration-150'),
+                                    theme('pagination.item_next', 'select-none cursor-pointer relative inline-flex items-center px-2 py-2 text-sm font-medium text-zinc-500 dark:text-zinc-300 bg-white dark:bg-zinc-600 border border-zinc-300 dark:border-transparent leading-5 hover:text-zinc-400 dark:hover:text-white focus:z-10 focus:outline-none focus:shadow-outline-blue active:bg-zinc-100 active:text-zinc-500 dark:active:bg-zinc-700 transition ease-in-out duration-150'),
                                 ])
                                 wire:click="nextPage('{{ $paginator->getPageName() }}')"
                                 rel="next"
@@ -150,7 +150,7 @@
                                 </svg>
                             </a>
                             <a
-                                class="{{ theme('pagination.item_last', 'select-none cursor-pointer cursor-pointer relative inline-flex items-center px-2 py-2 text-sm font-medium text-zinc-500 dark:text-zinc-300 bg-white dark:bg-zinc-600 border border-zinc-300 dark:border-transparent rounded-r-md leading-5 hover:text-zinc-400 focus:z-10 focus:outline-none focus:shadow-outline-blue active:bg-zinc-100 active:text-zinc-500 transition ease-in-out duration-150') }}"
+                                class="{{ theme('pagination.item_last', 'select-none cursor-pointer cursor-pointer relative inline-flex items-center px-2 py-2 text-sm font-medium text-zinc-500 dark:text-zinc-300 bg-white dark:bg-zinc-600 border border-zinc-300 dark:border-transparent rounded-r-md leading-5 hover:text-zinc-400 dark:hover:text-white focus:z-10 focus:outline-none focus:shadow-outline-blue active:bg-zinc-100 active:text-zinc-500 dark:active:bg-zinc-700 transition ease-in-out duration-150') }}"
                                 wire:click="gotoPage({{ $paginator->lastPage() }}, '{{ $paginator->getPageName() }}')"
                             >
                                 <svg

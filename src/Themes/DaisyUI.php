@@ -21,6 +21,7 @@ class DaisyUI extends Theme
     public function layout(): array
     {
         return $this->section('layout', fn (Components\Layout $layout) => $layout
+            ->container('space-y-4')
             ->wrapper('space-y-4 text-sm')
             ->card('rounded-lg border border-base-300 bg-base-100 overflow-visible text-sm')
         );
@@ -68,11 +69,11 @@ class DaisyUI extends Theme
                 ->button('btn btn-ghost btn-sm border-base-300')
                 ->iconClass('w-5 h-5 shrink-0')
                 ->label('ml-2')
-                ->menu('menu p-2 shadow bg-base-100 rounded-box w-52 mt-2 text-sm absolute z-10')
-                ->menuItem('text-sm')
+                ->menu('menu p-2 shadow bg-base-100 rounded-box w-52 mt-2 text-sm absolute z-10 max-sm:inset-x-4 max-sm:w-auto')
+                ->menuItem('cursor-pointer rounded px-3 py-2 text-sm hover:bg-base-200')
             )
             ->filters(fn (Components\HeaderButton $button) => $button
-                ->wrapper('flex mt-2 sm:mt-0 gap-3')
+                ->wrapper('flex gap-3')
                 ->button('btn btn-ghost btn-sm border-base-300')
                 ->iconClass('w-5 h-5 shrink-0')
                 ->label('ml-2')
@@ -123,14 +124,14 @@ class DaisyUI extends Theme
                 ->thead('bg-base-100')
                 ->tr('hover:bg-base-300')
                 ->theadTr('hover:bg-transparent')
-                ->emptyState('px-6 py-12 text-center text-sm text-base-content/60')
+                ->emptyState('px-6 py-12 text-center max-md:text-start text-sm text-base-content/60')
                 ->trStriped('')
                 ->trNotStriped('')
                 ->th('')
                 ->thActions('text-end')
                 ->tbody('')
-                ->td('')
-                ->tdActions('text-end')
+                ->td('whitespace-nowrap')
+                ->tdActions('whitespace-nowrap text-end')
                 ->sticky('[--pg-sticky-bg:var(--color-base-100)] [&_tbody_tr:nth-child(even)]:[--pg-sticky-bg:var(--color-base-200)] [&_tbody_tr:hover]:[--pg-sticky-bg:var(--color-base-300)]')
             )
             ->body(fn (Components\Body $body) => $body

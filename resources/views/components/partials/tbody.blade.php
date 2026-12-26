@@ -42,6 +42,8 @@
 
             @includeWhen($__partial->checkbox, theme_view('table.select-all-banner'), ['__partial' => $__partial])
 
+            {{-- Plain PHP conditions inside this loop: around each @if Livewire adds two comments, and it walks every
+                 previous sibling of each wire:* element, so comments between rows make big pages quadratic. --}}
             @foreach ($__partial->records as $row)
                 @php
                     $groupAttributes = [];
@@ -58,13 +60,13 @@
                     }
                 @endphp
 
-                @if ($grouping && $startsGroup)
+                <?php if ($grouping && $startsGroup): ?>
                     @include(theme_view('table.group-header'), [
                         '__partial' => $__partial,
                         'label' => $groupLabel,
                         'groupKey' => $groupKey,
                     ])
-                @endif
+                <?php endif; ?>
 
                 @php
                     $rowId = data_get($row, $__partial->realPrimaryKey);
@@ -92,21 +94,21 @@
                     ...$groupAttributes,
                     ...$linkAttributes,
                 ])) }}>
-                    @if ($rowRenderer)
+                    <?php if ($rowRenderer): ?>
                         {!! $rowRenderer->render($row, $loop->index + 1, null, null, $rowId) !!}
-                    @else
+                    <?php else: ?>
                         @include(theme_view('table.row'), [
                             'rowIndex' => $loop->index + 1,
                             '__partial' => $__partial,
                         ])
-                    @endif
+                    <?php endif; ?>
                 </tr>
 
-                @if ($hasDetail && $__partial->isDetailOpen($rowId))
+                <?php if ($hasDetail && $__partial->isDetailOpen($rowId)): ?>
                     @php
                         $detail = $__partial->detailForRow($row);
                     @endphp
-                    @if (filled($detail['view']))
+                    <?php if (filled($detail['view'])): ?>
                         <tr
                             wire:key="powergrid-detail-{{ $rowId }}"
                             class="{{ $class }}"
@@ -120,16 +122,16 @@
                                 ])
                             </td>
                         </tr>
-                    @endif
-                @endif
+                    <?php endif; ?>
+                <?php endif; ?>
 
-                @if ($responsive)
-                    @if ($rowRenderer)
+                <?php if ($responsive): ?>
+                    <?php if ($rowRenderer): ?>
                         {!! $rowRenderer->renderExpandRow($rowId) !!}
-                    @else
+                    <?php else: ?>
                         @include(theme_view('table.responsive-container'), ['__partial' => $__partial])
-                    @endif
-                @endif
+                    <?php endif; ?>
+                <?php endif; ?>
             @endforeach
 
             @includeWhen($__partial->footerTotalColumn, theme_view('table.summarize'), [

@@ -648,11 +648,14 @@ class PowerGridComponent extends Component implements Context
             return collect();
         }
 
-        if ((bool) data_get($this->setUp, 'cache.enabled')) {
-            return $this->getRecordsFromCache();
-        }
+        $records = (bool) data_get($this->setUp, 'cache.enabled')
+            ? $this->getRecordsFromCache()
+            : $this->getRecordsDataSource();
 
-        return $this->getRecordsDataSource();
+        // Here, not in render(): a page change or a sort renders only the table body.
+        $this->hydrateSummaries();
+
+        return $records;
     }
 
     private function getRecordsFromCache(): mixed
@@ -846,8 +849,6 @@ class PowerGridComponent extends Component implements Context
 
         if ($this->hasSummarizeInColumns()) {
             $this->records; // @phpstan-ignore-line
-
-            $this->hydrateSummaries();
         }
 
         /** @var view-string $viewName */

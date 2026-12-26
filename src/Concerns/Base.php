@@ -142,6 +142,9 @@ trait Base
         $perPage = data_get($this->setUp, 'footer.perPage');
 
         $this->setUp = $perPage === null ? [] : ['footer' => ['perPage' => $perPage]];
+
+        // Every id of a Collection datasource, recalculated on each request: only the export reads it.
+        $this->filtered = [];
     }
 
     /**

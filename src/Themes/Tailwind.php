@@ -22,8 +22,9 @@ class Tailwind extends Theme
     public function layout(): array
     {
         return $this->section('layout', fn (Components\Layout $layout) => $layout
+            ->container('space-y-4')
             ->wrapper('space-y-4')
-            ->card('rounded-xl border border-zinc-200 bg-white dark:border-zinc-700 dark:bg-zinc-800 overflow-visible')
+            ->card('rounded-xl border border-zinc-200 bg-white dark:border-zinc-700 dark:bg-zinc-800 dark:scheme-dark overflow-visible')
         );
     }
 
@@ -35,7 +36,7 @@ class Tailwind extends Theme
             ->layout(fn (Components\Layout $layout) => $layout
                 ->container('md:flex md:flex-row w-full justify-between items-center gap-3 p-4')
                 ->subContainer('flex flex-row flex-wrap items-center gap-1')
-                ->actionsContainer('flex flex-row items-center text-sm flex-wrap')
+                ->actionsContainer('flex flex-row items-center text-sm flex-wrap gap-2')
                 ->actions($this->headerButtonClass())
             )
             ->searchBox(fn (Components\SearchBox $searchBox) => $searchBox
@@ -63,17 +64,17 @@ class Tailwind extends Theme
                 ->label('ml-2')
                 ->menu('toggle-columns-base group absolute z-10 mt-2 w-56 rounded-md dark:bg-zinc-700 bg-white shadow-lg ring-1 ring-black ring-opacity-5 focus:outline-none')
                 ->menuItem('cursor-pointer text-sm flex gap-2 justify-between block px-4 py-2 text-zinc-800 hover:bg-zinc-100 hover:text-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800')
-                ->panel('absolute left-0 top-full z-50 mt-2 flex max-h-[calc(100dvh-8rem)] w-96 flex-col overflow-hidden rounded-xl border border-zinc-200 bg-white shadow-lg dark:border-zinc-700 dark:bg-zinc-800')
+                ->panel('absolute left-0 top-full z-50 mt-2 flex max-h-[calc(100dvh-8rem)] w-56 flex-col overflow-hidden rounded-xl border border-zinc-200 bg-white shadow-lg dark:border-zinc-700 dark:bg-zinc-800')
             )
             ->softDeletes(fn (Components\HeaderButton $button) => $button
                 ->button($this->headerButtonClass())
                 ->iconClass('w-5 h-5 shrink-0 text-zinc-500 dark:text-zinc-300')
                 ->label('ml-2')
-                ->menu('mt-2 py-2 w-48 bg-white shadow-xl absolute z-10 dark:bg-zinc-700')
+                ->menu('mt-2 py-2 w-48 bg-white shadow-xl absolute z-10 dark:bg-zinc-700 max-sm:inset-x-4 max-sm:w-auto')
                 ->menuItem('cursor-pointer flex justify-start block px-4 py-2 text-zinc-800 hover:bg-zinc-50 hover:text-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-900 dark:hover:bg-zinc-700')
             )
             ->filters(fn (Components\HeaderButton $button) => $button
-                ->wrapper('flex mt-2 sm:mt-0 gap-3')
+                ->wrapper('flex gap-3')
                 ->button($this->headerButtonClass())
                 ->iconClass('w-5 h-5 shrink-0 text-zinc-500 dark:text-zinc-300')
                 ->label('ml-2')
@@ -112,7 +113,7 @@ class Tailwind extends Theme
                 ->tr('border-b border-zinc-100 dark:border-zinc-600 hover:bg-zinc-50 dark:bg-zinc-800 dark:hover:bg-zinc-700')
                 ->theadTr('hover:bg-transparent! dark:hover:bg-transparent!')
                 ->trClickable('cursor-pointer focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent')
-                ->emptyState('px-6 py-12 text-center text-sm text-zinc-500 dark:text-zinc-400')
+                ->emptyState('px-6 py-12 text-center max-md:text-start text-sm text-zinc-500 dark:text-zinc-400')
                 ->th('font-extrabold px-3 py-3 text-left text-xs text-zinc-700 tracking-wider whitespace-nowrap dark:text-zinc-300')
                 ->thActions('font-extrabold px-3 py-3 text-end text-xs text-zinc-700 tracking-wider whitespace-nowrap dark:text-zinc-300')
                 ->tbody('text-zinc-800')
@@ -141,6 +142,7 @@ class Tailwind extends Theme
         );
 
         return array_replace_recursive($table, ['table' => [
+            'body' => ['td' => ['actions_wrapper' => 'inline-flex items-center gap-2']],
             'action_group' => [
                 'wrapper' => 'relative inline-flex align-middle',
                 'trigger' => 'inline-flex items-center gap-1 rounded-md p-1 text-sm text-zinc-500 hover:bg-zinc-100 hover:text-zinc-700 dark:text-zinc-400 dark:hover:bg-zinc-700 dark:hover:text-zinc-200 focus-visible:outline-2 focus-visible:outline-accent',
@@ -153,7 +155,7 @@ class Tailwind extends Theme
                 'button' => 'ms-1 font-medium text-accent-700 underline underline-offset-2 hover:text-accent-800 dark:text-accent-300',
             ],
             'confirm_dialog' => [
-                'dialog' => 'm-auto w-full max-w-md rounded-lg border border-zinc-200 bg-white p-0 text-zinc-800 shadow-xl backdrop:bg-zinc-900/40 dark:border-zinc-600 dark:bg-zinc-800 dark:text-zinc-200',
+                'dialog' => 'm-auto w-[calc(100%-2rem)] max-w-md rounded-lg border border-zinc-200 bg-white p-0 text-zinc-800 shadow-xl backdrop:bg-zinc-900/40 dark:border-zinc-600 dark:bg-zinc-800 dark:text-zinc-200',
                 'body' => 'p-5',
                 'message' => 'whitespace-pre-line text-sm',
                 'input' => 'mt-3 block w-full rounded-md border border-zinc-300 bg-white px-3 py-2 text-sm focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent dark:border-zinc-600 dark:bg-zinc-700',
@@ -189,7 +191,7 @@ class Tailwind extends Theme
         return $this->section('footer', fn (Components\Footer $footer) => $footer
             ->view('footer')
             ->layout(fn (Components\Layout $layout) => $layout
-                ->container('flex items-center px-3 py-2 border-t rounded-b-xl border-zinc-200 dark:bg-zinc-700 dark:border-zinc-600')
+                ->container('flex items-center px-4 py-2 border-t rounded-b-xl border-zinc-200 dark:bg-zinc-700 dark:border-zinc-600')
                 ->select('focus:ring-accent focus-within:focus:ring-accent focus-within:ring-accent dark:focus-within:ring-accent rounded-md ring-1 transition focus-within:ring-2 dark:ring-zinc-600 dark:text-zinc-300 text-zinc-600 ring-zinc-300 dark:bg-zinc-800 bg-white dark:placeholder-zinc-400 rounded-md border-0 bg-transparent py-1.5 px-3 pr-8 ring-0 placeholder:text-zinc-400 focus:outline-none sm:text-sm sm:leading-6 w-auto')
             )
             ->pagination('pagination')
@@ -200,13 +202,13 @@ class Tailwind extends Theme
     public function tabs(): array
     {
         return $this->section('tabs', fn (Components\Tabs $tabs) => $tabs
-            ->list('inline-flex flex-wrap items-center gap-1 rounded-xl border border-gray-200 bg-white p-1 shadow-sm dark:border-gray-700 dark:bg-gray-800')
+            ->list('inline-flex flex-wrap items-center gap-1 rounded-xl border border-zinc-200 bg-white p-1 shadow-sm dark:border-zinc-700 dark:bg-zinc-800')
             ->tab('inline-flex items-center gap-2 rounded-lg px-3 py-1.5 text-sm font-medium transition')
-            ->tabActive('bg-gray-100 text-gray-900 shadow-sm dark:bg-gray-700 dark:text-white')
-            ->tabInactive('text-gray-500 hover:text-gray-800 dark:text-gray-400 dark:hover:text-gray-100')
+            ->tabActive('bg-zinc-100 text-zinc-900 shadow-sm dark:bg-zinc-700 dark:text-white')
+            ->tabInactive('text-zinc-500 hover:text-zinc-800 dark:text-zinc-400 dark:hover:text-zinc-100')
             ->badge('inline-flex items-center justify-center rounded-full px-2 py-0.5 text-xs font-semibold')
             ->badgeActive('bg-accent-100 text-accent-700 dark:bg-accent-500/20 dark:text-accent-300')
-            ->badgeInactive('bg-gray-100 text-gray-600 dark:bg-gray-700 dark:text-gray-300')
+            ->badgeInactive('bg-zinc-100 text-zinc-600 dark:bg-zinc-700 dark:text-zinc-300')
         );
     }
 

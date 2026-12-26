@@ -229,3 +229,33 @@ it('computes a custom summary from a closure honoring the active filter', functi
         ->set('search', 'Vitor')
         ->assertSee('Expensive: 1');
 })->requiresSQLite();
+
+it('shows the totals when only the table body is rendered again', function () {
+    $component = new class() extends PowerGridComponent
+    {
+        public string $tableName = 'test-summaries-fragment';
+
+        public function datasource()
+        {
+            return Dish::query();
+        }
+
+        public function fields(): PowerGridFields
+        {
+            return PowerGrid::fields()->add('id');
+        }
+
+        public function columns(): array
+        {
+            return [Column::make('Id', 'id')->summarize('count', 'Dishes counted', true, true)];
+        }
+    };
+
+    $table = Livewire::test($component::class)->assertSee('Dishes counted')->instance();
+
+    // What a page change or a sort does: hydrate, then render the pg-tbody fragment without render().
+    $table->hydrate();
+    unset($table->records);
+
+    expect(substr_count(view(theme_view('table.tbody'), ['__partial' => $table])->render(), 'Dishes counted'))->toBe(2);
+});
