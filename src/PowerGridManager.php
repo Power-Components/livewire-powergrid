@@ -2,7 +2,7 @@
 
 namespace PowerComponents\LivewirePowerGrid;
 
-use PowerComponents\LivewirePowerGrid\Components\SetUp\{Exportable, Tabs};
+use PowerComponents\LivewirePowerGrid\Components\SetUp\{Exportable, Tabs, VirtualScroll};
 use PowerComponents\LivewirePowerGrid\Plugins\Editable\EditablePlugin;
 use PowerComponents\LivewirePowerGrid\Plugins\Export\ExportPlugin;
 use PowerComponents\LivewirePowerGrid\Plugins\FilterBuilder\FilterBuilderPlugin;
@@ -132,5 +132,10 @@ class PowerGridManager
     public function tabs(): Tabs
     {
         return app(Tabs::class);
+    }
+
+    public function virtualScroll(string $height = '70vh'): VirtualScroll
+    {
+        return new VirtualScroll($height);
     }
 }

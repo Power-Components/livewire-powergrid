@@ -56,6 +56,7 @@ class PowerGridServiceProvider extends ServiceProvider
         'showCheckBox',
         'selectedKeys',
         'selectedRecordsQuery',
+        'virtualWindow',
         'blockedSelectionKeys',
         'showRadioButton',
         'scrubClientFilters',

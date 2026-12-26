@@ -15,12 +15,14 @@
     $grouping = $__partial->groupingActive();
     $previousGroup = null;
     $groupRuns = [];
+    $window = $loading ? null : $__partial->virtualWindow();
 @endphp
 <tbody
     wire:partial="pg-tbody-{{ $tableName }}"
     wire:key="tbody-{{ $tableName }}"
     class="pg-tbody {{ theme('table.layout.tbody') }}"
     @if ($grouping) x-data="{ collapsed: {} }" @endif
+    @if ($window) data-pg-offset="{{ $window['offset'] }}" data-pg-total="{{ $window['total'] }}" data-pg-query="{{ $window['query'] }}" data-pg-max="{{ $window['max'] }}" @endif
 >
     @if ($loading)
         @include(theme_view('table.header'), ['loading' => true, '__partial' => $__partial])
@@ -41,6 +43,8 @@
             ])
 
             @includeWhen($__partial->checkbox, theme_view('table.select-all-banner'), ['__partial' => $__partial])
+
+            @includeWhen($window !== null, theme_view('table.virtual-spacer'), ['position' => 'above', 'rows' => $window['offset'] ?? 0])
 
             {{-- Plain PHP conditions inside this loop: around each @if Livewire adds two comments, and it walks every
                  previous sibling of each wire:* element, so comments between rows make big pages quadratic. --}}
@@ -70,6 +74,7 @@
 
                 @php
                     $rowId = data_get($row, $__partial->realPrimaryKey);
+                    $rowIndex = ($window['offset'] ?? 0) + $loop->iteration;
                     $class = theme('table.layout.tr');
                     if ($loop->odd) {
                         $class .= ' ' . theme('table.layout.tr_striped');
@@ -93,12 +98,13 @@
                     'class' => $rowClass,
                     ...$groupAttributes,
                     ...$linkAttributes,
+                    ...($window ? ['aria-rowindex' => $rowIndex + 1] : []),
                 ])) }}>
                     <?php if ($rowRenderer): ?>
-                        {!! $rowRenderer->render($row, $loop->index + 1, null, null, $rowId) !!}
+                        {!! $rowRenderer->render($row, $rowIndex, null, null, $rowId) !!}
                     <?php else: ?>
                         @include(theme_view('table.row'), [
-                            'rowIndex' => $loop->index + 1,
+                            'rowIndex' => $rowIndex,
                             '__partial' => $__partial,
                         ])
                     <?php endif; ?>
@@ -133,6 +139,11 @@
                     <?php endif; ?>
                 <?php endif; ?>
             @endforeach
+
+            @includeWhen($window !== null, theme_view('table.virtual-spacer'), [
+                'position' => 'below',
+                'rows' => ($window['total'] ?? 0) - ($window['offset'] ?? 0) - count($__partial->records),
+            ])
 
             @includeWhen($__partial->footerTotalColumn, theme_view('table.summarize'), [
                 '__partial' => $__partial,

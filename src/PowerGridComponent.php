@@ -60,6 +60,7 @@ class PowerGridComponent extends Component implements Context
     use Concerns\State\ResolvesBeforeSearch;
     use Concerns\StickyColumns;
     use Concerns\Summarize;
+    use Concerns\VirtualScroll;
     use WithPagination;
 
     /** @var array<string, PluginBase> */
