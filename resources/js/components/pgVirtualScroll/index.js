@@ -114,17 +114,18 @@ window.pgAlpine.data('pgVirtualScroll', () => ({
 
         // :where() lets the widths of resizableColumns() win.
         const id = `#${CSS.escape(table.id)}`
-        const rules = (values, properties) => values.map((value, index) => value > 0
+        // No max-width: it would cut wider content of a later window and hide from fits() that the column has to grow.
+        const rules = (values) => values.map((value, index) => value > 0
             ? `:where(${id})>thead>tr>th:nth-child(${index + 1}),`
                 + `:where(${id})>tbody>tr[data-pg-row-id]>td:nth-child(${index + 1})`
-                + `{${properties.map((property) => `${property}:${value}px`).join(';')}}`
+                + `{min-width:${value}px}`
             : '').join('')
 
         // What the content needs, then the same widths stretched to the whole table.
         this.sheet.replaceSync(`${id}{width:auto!important;min-width:0!important}`)
         const needed = columns === this.columns ? this.needed : []
         this.needed = widths().map((width, index) => Math.max(width, needed[index] ?? 0))
-        this.sheet.replaceSync(rules(this.needed, ['min-width']))
+        this.sheet.replaceSync(rules(this.needed))
         this.widths = widths()
         this.columns = columns
 
@@ -132,7 +133,7 @@ window.pgAlpine.data('pgVirtualScroll', () => ({
 
         this.sheet.replaceSync(
             `${id}{--pg-row-height:${rowHeight}px;--pg-head-height:${table.tHead.getBoundingClientRect().height}px}`
-            + rules(this.widths, ['min-width', 'max-width']),
+            + rules(this.widths),
         )
 
         return rowHeight
