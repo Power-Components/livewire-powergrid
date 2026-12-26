@@ -7,6 +7,8 @@ use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 use Livewire\Attributes\Locked;
 use PowerComponents\LivewirePowerGrid\Components\SetUp\{Tab, Tabs};
+use PowerComponents\Turbine\DataSource\ProcessDataSource;
+use PowerComponents\Turbine\DataSource\Support\UnionQuery;
 use PowerComponents\Turbine\Turbine;
 
 trait HasTabs
@@ -215,7 +217,7 @@ trait HasTabs
             return $this->tabCountsCache = [];
         }
 
-        $datasource = $this->datasource([]);
+        $datasource = ProcessDataSource::make($this)->resolveDatasource();
 
         if (! $this->queryIsBuilder($datasource)) {
             return $this->tabCountsCache = [];
@@ -226,7 +228,7 @@ trait HasTabs
         $this->activeTab = null;
 
         try {
-            $datasource = $this->transformQuery($datasource);
+            $datasource = Turbine::applyTransformQuery($this, $datasource);
         } finally {
             $this->activeTab = $activeTab;
         }
@@ -265,7 +267,7 @@ trait HasTabs
             }
 
             [$column, $operator, $value] = $scope;
-            $wrapped = $grammar->wrap($column);
+            $wrapped = $grammar->wrap($base instanceof UnionQuery ? $base->column($column) : $column);
 
             if ($operator === 'in') {
                 $values = array_values((array) $value);

@@ -1,6 +1,7 @@
 <?php
 
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use PowerComponents\LivewirePowerGrid\{Column, PowerGridComponent};
 use PowerComponents\LivewirePowerGrid\Facades\{PowerGrid, Rule};
 use PowerComponents\LivewirePowerGrid\Plugins\Editable\EditablePlugin;
@@ -242,7 +243,7 @@ it('scopes editable ids against a database datasource and transformQuery', funct
 
         public function transformQuery(mixed $query): mixed
         {
-            return $query->where('name', 'like', 'Pizza%');
+            return $query->where('name', 'like', 'Pizza%')->orWhere('name', 'Pasta');
         }
 
         public function onPluginUpdated(string $plugin, string $event, array $params): void
@@ -268,6 +269,48 @@ it('scopes editable ids against a database datasource and transformQuery', funct
     $component->getPlugins()['editable']->inputTextChanged('name', $pizza, 'Updated');
 
     expect($component->captured)->toBe([(string) $pizza]);
+});
+
+it('ignores an id that a UNION gives to rows of two tables', function () {
+    $component = new class() extends PowerGridComponent
+    {
+        public string $tableName = 'editable-union-scope';
+
+        /** @var array<string, mixed> */
+        public array $name = [];
+
+        /** @var list<array<string, mixed>> */
+        public array $captured = [];
+
+        public function datasource()
+        {
+            return Dish::query()->select('id', 'name')->union(DB::table('categories')->select('id', 'name'));
+        }
+
+        public function onPluginUpdated(string $plugin, string $event, array $params): void
+        {
+            $this->captured[] = $params['id'];
+        }
+
+        public function columns(): array
+        {
+            return [Column::add()->title('Name')->field('name')->editOnClick()];
+        }
+    };
+
+    $component->columns = $component->columns();
+    $component->resolvePlugins();
+
+    Dish::query()->forceDelete();
+    $create = fn (int $id) => Dish::query()->forceCreate(['id' => $id, 'name' => 'Pizza', 'price' => 10, 'category_id' => 1, 'chef_id' => 1, 'diet' => 1, 'calories' => 100, 'stored_at' => '1', 'produced_at' => now()]);
+    $create(1);
+    $create(9999);
+
+    $component->getPlugins()['editable']->inputTextChanged('name', 1, 'Which one?');
+    $component->getPlugins()['editable']->inputTextChanged('name', 9999, 'Updated');
+
+    expect(DB::table('categories')->where('id', 1)->exists())->toBeTrue()
+        ->and($component->captured)->toBe(['9999']);
 });
 
 it('does not reuse cached action rules after the row content changes', function () {
