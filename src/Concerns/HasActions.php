@@ -189,16 +189,16 @@ trait HasActions
                     $rule = clone $rule;
                 }
 
-                $when = data_get($rule, 'rule.when');
                 $loop = data_get($rule, 'rule.loop');
 
-                $apply = $when ? $when($row) : false; // @phpstan-ignore-line
+                $apply = ResolvedActionRule::conditionPasses($rule, $row);
 
                 if (data_get($rule, 'rule.loop')) {
                     $apply = $loop ? $loop($row) : false; // @phpstan-ignore-line
                 }
 
                 data_forget($rule, 'rule.when');
+                data_forget($rule, 'rule.unless');
 
                 if ($bladeComponent = data_get($rule, 'rule.bladeComponent')) {
                     $html = Blade::render(
