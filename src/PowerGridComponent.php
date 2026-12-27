@@ -849,6 +849,12 @@ class PowerGridComponent extends Component implements Context
     {
         $this->scrubClientFilters();
         $this->syncFilterPills();
+
+        // Partials leave the inline filter row alone; without them this render draws it again, options included.
+        if (! config('powergrid-partials.enabled', true) || ! partials($this)->shouldSkipRender()) {
+            $this->inlineFiltersResolved = false;
+        }
+
         $this->resolveFilters();
         $this->resolvePlugins();
 
