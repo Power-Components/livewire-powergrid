@@ -125,7 +125,7 @@ php artisan boost:update --discover
 
 PowerGrid runs on the framework-agnostic [Turbine](https://github.com/power-components/turbine) engine. You can describe a grid **once** in a portable `Turbine\GridDefinition` class and share it between a Livewire PowerGrid component and an Inertia (React / Vue) or REST endpoint — handy when migrating a screen from one front-end to another without rewriting the grid.
 
-Extend `TurbineTable` and point `definition()` at a portable `Turbine\GridDefinition`. PowerGrid pulls `datasource`, `columns`, `fields`, `filters`, `setUp`, `relationSearch`, `searchMorphs` and `transformQuery` from it.
+Extend `TurbineTable` and point `definition()` at a portable `Turbine\GridDefinition`. PowerGrid pulls `datasource`, `columns`, `fields`, `filters`, `setUp`, `relationSearch`, `searchMorphs`, `transformQuery`, `rowUrl` and the default order (`$sortField`, `$sortDirection`) from it.
 
 ```php
 use PowerComponents\LivewirePowerGrid\TurbineTable;

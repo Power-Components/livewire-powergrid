@@ -4,7 +4,7 @@ namespace PowerComponents\LivewirePowerGrid\Concerns;
 
 use Exception;
 use PowerComponents\Turbine\Concerns\State\ResolvesGridSorting;
-use PowerComponents\Turbine\Turbine;
+use PowerComponents\Turbine\{GridDefinition, Turbine};
 
 trait Sorting
 {
@@ -18,6 +18,23 @@ trait Sorting
 
     /** @var array<string, string> */
     public array $sortArray = [];
+
+    /** Starts with the order of definition(), unless the component has one of its own. */
+    private function applyDefinitionSort(): void
+    {
+        $definition = $this->definition();
+
+        $hasOwnSort = $this->sortField !== 'id'
+            || $this->sortDirection !== 'asc'
+            || (new \ReflectionProperty($this, 'sortField'))->class !== self::class;
+
+        if ($hasOwnSort || ! $definition instanceof GridDefinition) {
+            return;
+        }
+
+        $this->sortField = $definition->sortField;
+        $this->sortDirection = Turbine::sanitizeSortDirection($definition->sortDirection);
+    }
 
     /**
      * @throws Exception
