@@ -19,7 +19,7 @@ class BaseRule implements Wireable
 
     private bool $hasCondition = false;
 
-    public function setCondition(string $condition, Closure $closure): self
+    public function setCondition(string $condition, Closure $closure): static
     {
         if ($this->hasCondition === true) {
             throw new InvalidArgumentException('A rule must have only one condition.');
@@ -58,14 +58,14 @@ class BaseRule implements Wireable
         return $value;
     }
 
-    public function when(Closure $closure): self
+    public function when(Closure $closure): static
     {
         $this->setCondition('when', $closure);
 
         return $this;
     }
 
-    public function unless(Closure $closure): self
+    public function unless(Closure $closure): static
     {
         $this->setCondition('unless', $closure);
 
