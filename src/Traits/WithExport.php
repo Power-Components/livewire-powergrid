@@ -160,7 +160,7 @@ trait WithExport
                 'limit' => $perPage,
                 'filters' => Support\Facades\Crypt::encrypt($filters),
                 'exportable' => $processDataSource?->component->setUp['exportable'],
-                'parameters' => Support\Facades\Crypt::encrypt($processDataSource->component->getPublicPropertiesDefinedInComponent()),
+                'parameters' => Support\Facades\Crypt::encrypt($processDataSource->component->getPublicPropertiesDefinedInComponent() + ['search' => $this->search]),
             ];
 
             $queues->push(new $this->exportableJobClass(

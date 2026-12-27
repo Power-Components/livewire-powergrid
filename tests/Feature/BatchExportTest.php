@@ -1,10 +1,12 @@
 <?php
 
 use Illuminate\Bus\PendingBatch;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Bus;
 use Livewire\Features\SupportLockedProperties\CannotUpdateLockedPropertyException;
 use Livewire\Features\SupportTesting\Testable;
 use PowerComponents\LivewirePowerGrid\Tests\Concerns\Components\BatchExportTable;
+use PowerComponents\LivewirePowerGrid\Tests\Concerns\Models\Dish;
 
 use function Livewire\invade;
 use function PowerComponents\LivewirePowerGrid\Tests\Plugins\livewire;
@@ -28,6 +30,34 @@ it('can pass class parameters in batch export.', function () {
         return $getPublicPropertiesDefinedInComponent['filterDataSourceId'] ===
             $properties['filterDataSourceId'];
     });
+})->requiresOpenSpout();
+
+it('exports only the records found by the search in batch export', function () {
+    Bus::fake();
+
+    $component = new class() extends BatchExportTable
+    {
+        public function datasource(array $parameters): Builder
+        {
+            return Dish::query();
+        }
+    };
+
+    livewire($component::class, ['filterDataSourceId' => 1])
+        ->set('search', 'Barco-Sushi')
+        ->call('exportToXLS', false);
+
+    $names = collect();
+
+    Bus::assertBatched(function (PendingBatch $batch) use ($names) {
+        foreach ($batch->jobs[0] as $job) {
+            $names->push(...invade($job)->prepareToExport(invade($job)->properties)->pluck('name'));
+        }
+
+        return true;
+    });
+
+    expect($names->all())->toBe(['Barco-Sushi da Sueli', 'Barco-Sushi Simples']);
 })->requiresOpenSpout();
 
 it('prevents the client from overwriting export state', function (string $property, $payload) {
