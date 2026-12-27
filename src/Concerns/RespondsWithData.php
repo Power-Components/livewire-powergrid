@@ -25,6 +25,11 @@ trait RespondsWithData
 
     protected function prepareForData(Request $request): void
     {
+        // Only a component that was never mounted: a mounted one holds the order of its user.
+        if ($this->columns === []) {
+            $this->applyDefinitionSort();
+        }
+
         $this->rebindServerOwnedState();
         $this->scrubClientFilters();
 

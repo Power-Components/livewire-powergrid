@@ -20,7 +20,7 @@ use PowerComponents\LivewirePowerGrid\Plugins\PluginBase;
 use PowerComponents\LivewirePowerGrid\Support\Actions\ResolvedActionRule;
 use PowerComponents\LivewirePowerGrid\Support\{CellRenderer, ColumnViewModel, RowRenderer, ThemeManager};
 use PowerComponents\LivewirePowerGrid\Themes\Theme;
-use PowerComponents\Turbine\Column;
+use PowerComponents\Turbine\{Column, GridDefinition};
 use PowerComponents\Turbine\Components\Rules\RuleManager;
 use PowerComponents\Turbine\Contracts\Context;
 use PowerComponents\Turbine\DataSource\{DataTransformer, ProcessDataSource};
@@ -281,7 +281,9 @@ class PowerGridComponent extends Component implements Context
      */
     public function rowUrl(object $row): ?string
     {
-        return null;
+        $definition = $this->definition();
+
+        return $definition instanceof GridDefinition ? $definition->rowUrl($row) : null;
     }
 
     /**
@@ -422,6 +424,8 @@ class PowerGridComponent extends Component implements Context
 
         $this->throwTableName();
         $this->throwColumnAction();
+
+        $this->applyDefinitionSort();
 
         $this->restoreState();
 
