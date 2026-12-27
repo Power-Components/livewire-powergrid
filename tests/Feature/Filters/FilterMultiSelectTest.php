@@ -185,7 +185,7 @@ it('resolves an inline Closure dataSource once across table interactions', funct
         public function columns(): array
         {
             return [
-                Column::make('Name', 'name'),
+                Column::make('Name', 'name')->sortable(),
                 Column::make('Category', 'category_id'),
             ];
         }
@@ -298,3 +298,114 @@ it('ignores empty values instead of dropping the multi_select filter', function 
         ->assertSee('Dish 1')
         ->assertDontSee('Dish 2');
 });
+
+function inlineClosureOptionsComponent(string $type, bool $deferLoading = false): PowerGridComponent
+{
+    $component = new class() extends PowerGridComponent
+    {
+        public string $tableName = 'test-inline-closure-options';
+
+        public static string $type = 'select';
+
+        public static bool $defer = false;
+
+        public static int $loads = 0;
+
+        public function boot(): void
+        {
+            parent::boot();
+
+            $this->deferLoading = self::$defer;
+        }
+
+        public function filterPosition(): string
+        {
+            return 'inline';
+        }
+
+        public function datasource()
+        {
+            return collect([['id' => 1, 'name' => 'Dish 1', 'category_id' => 1]]);
+        }
+
+        public function filters(): array
+        {
+            return [
+                Filter::{self::$type}('category_id')
+                    ->dataSource(function () {
+                        self::$loads++;
+
+                        return [['category_id' => 1, 'name' => 'Cat 1']];
+                    })
+                    ->optionValue('category_id')
+                    ->optionLabel('name'),
+            ];
+        }
+
+        public function fields(): PowerGridFields
+        {
+            return PowerGrid::fields()->add('id')->add('name');
+        }
+
+        public function columns(): array
+        {
+            return [
+                Column::make('Name', 'name')->sortable()->searchable(),
+                Column::make('Category', 'category_id'),
+            ];
+        }
+    };
+
+    $component::$type = $type;
+    $component::$defer = $deferLoading;
+    $component::$loads = 0;
+
+    return $component;
+}
+
+it('keeps the options of an inline Closure dataSource when the whole table is rendered again', function (string $type) {
+    $component = inlineClosureOptionsComponent($type);
+
+    Livewire::test($component::class)
+        ->assertSee('Cat 1')
+        ->call('$refresh')
+        ->assertSee('Cat 1')
+        ->dispatch('pg:eventRefresh-test-inline-closure-options')
+        ->assertSee('Cat 1')
+        ->call('toggleColumn', 'name')
+        ->assertSee('Cat 1');
+})->with(['select', 'multiSelect']);
+
+it('keeps the options of an inline Closure dataSource with deferLoading', function (string $type) {
+    $component = inlineClosureOptionsComponent($type, deferLoading: true);
+
+    Livewire::test($component::class)
+        ->call('fetchDatasource')
+        ->assertSee('Dish 1')
+        ->assertSee('Cat 1');
+})->with(['select', 'multiSelect']);
+
+it('keeps the options of an inline Closure dataSource when partials are disabled', function () {
+    $component = inlineClosureOptionsComponent('select');
+
+    config(['powergrid-partials.enabled' => false]);
+
+    Livewire::test($component::class)
+        ->set('search', 'Dish')
+        ->assertSee('Cat 1');
+});
+
+it('does not run an inline Closure dataSource again when only partials are rendered', function (string $type) {
+    $component = inlineClosureOptionsComponent($type);
+
+    $test = Livewire::test($component::class)->call('$refresh');
+
+    $loads = $component::$loads;
+
+    $test->set('search', 'Dish')
+        ->call('sortBy', 'name')
+        ->call('gotoPage', 1, 'page')
+        ->set('filters.category_id.value', '1');
+
+    expect($component::$loads)->toBe($loads);
+})->with(['select', 'multiSelect']);

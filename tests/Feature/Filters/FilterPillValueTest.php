@@ -187,7 +187,7 @@ function countingPillComponent(bool $showValue = true): PowerGridComponent
     return $component;
 }
 
-it('resolves the select label only when the filter value changes, not on every render', function () {
+it('resolves the select label only when the filter value changes, not on every interaction', function () {
     $component = countingPillComponent();
 
     $test = Livewire::test($component::class)
@@ -196,8 +196,7 @@ it('resolves the select label only when the filter value changes, not on every r
     $callsAfterFilter = $component::$dataSourceCalls;
 
     $test->set('search', 'Dish')
-        ->call('sortBy', 'name')
-        ->call('$refresh');
+        ->call('sortBy', 'name');
 
     expect($component::$dataSourceCalls)->toBe($callsAfterFilter)
         ->and(pillValues($test))->toBe(['category_id' => 'Desserts']);
