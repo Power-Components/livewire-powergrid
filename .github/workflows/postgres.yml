@@ -97,6 +97,11 @@ jobs:
           --no-interaction 
           --no-update
 
+      # The patched OpenSpout 4 needs PHP 8.3, so Composer has nothing safe to install on 8.2. The export tests are skipped.
+      - name: Drop OpenSpout on PHP 8.2
+        if: matrix.php == 8.2
+        run: composer remove openspout/openspout --no-interaction --no-update
+
       - name: Install Composer dependencies
         run: composer install --no-progress --optimize-autoloader --no-scripts
 
