@@ -153,7 +153,7 @@ it('leaves filters without depends alone, so typed values are kept', function ()
     expect(dependsClientHtml($test))->not->toContain('pg-inline-filter-category_id-');
 });
 
-it('keeps a multi select without depends running, as its options come blank on later renders', function () {
+it('keeps a multi select without depends running on later renders', function () {
     $test = Livewire::test(dependsComponent(multiple: true, depends: false)::class)->assertSeeHtml('Any chef');
 
     $key = function () use ($test): string {
@@ -163,7 +163,12 @@ it('keeps a multi select without depends running, as its options come blank on l
     };
 
     $first = $key();
-    $test->call('$refresh')->assertDontSeeHtml('Any chef');
 
+    // Partial updates leave the options blank, as the filter row is not sent again.
+    $test->set('search', 'Dish')->assertDontSeeHtml('Any chef');
     expect($first)->not->toBe('')->and($key())->toBe($first);
+
+    // A full render draws the row again, options included.
+    $test->call('$refresh')->assertSeeHtml('Any chef');
+    expect($key())->toBe($first);
 });

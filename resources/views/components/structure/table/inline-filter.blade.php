@@ -13,7 +13,7 @@
     $filterClass = str(data_get($column, 'filters.className'));
 
     // New options need a new element: select widgets are wire:ignore, and a plain select keeps the old choice by position.
-    // Without depends() the options come blank after the first render, so the key must not follow them.
+    // Without depends() the options come blank on partial updates, so the key must not follow them.
     $optionsKey = data_get($column, 'filters.depends')
         ? '-' . md5((string) json_encode(data_get($column, 'filters.dataSource')))
         : '';
