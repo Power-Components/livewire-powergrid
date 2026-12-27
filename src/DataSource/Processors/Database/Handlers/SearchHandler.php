@@ -26,7 +26,7 @@ class SearchHandler implements SearchHandlerContract
         $search = trim(strtolower(htmlspecialchars($this->component->search, ENT_QUOTES | ENT_HTML5, 'UTF-8')));
         $hasRelationSearch = count($this->component->relationSearch()) && $query instanceof EloquentBuilder;
 
-        $query->where(function (EloquentBuilder|QueryBuilder $subQuery) use ($search, $hasRelationSearch) {
+        $query->where(function (EloquentBuilder|QueryBuilder $subQuery) use ($query, $search, $hasRelationSearch) {
             $modelTable = $subQuery instanceof QueryBuilder ? $subQuery->from : $subQuery->getModel()->getTable();
             $columnList = $this->getColumnList($subQuery, $modelTable);
 
@@ -47,11 +47,15 @@ class SearchHandler implements SearchHandlerContract
                         $subQuery->orWhere("{$table}.{$field}", Sql::like($subQuery), "%{$search}%");
                     }
                 });
-        });
 
-        if ($hasRelationSearch) {
-            $this->filterRelation($query, $search);
-        }
+            if ($hasRelationSearch) {
+                // Inside the group: on the root query these ORs would skip the datasource() constraints and the filters.
+                // Joins only work on the root query, so they are lent to the group and taken back.
+                $subQuery->getQuery()->joins = $query->getQuery()->joins;
+                $this->filterRelation($subQuery, $search);
+                $query->getQuery()->joins = $subQuery->getQuery()->joins;
+            }
+        });
 
         return $query;
     }

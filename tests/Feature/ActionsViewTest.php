@@ -69,7 +69,7 @@ it('keeps the actions event scoped per instance with multiple grids on the page'
         $this->markTestSkipped('Instance-scoped actions event only applies to Livewire v4.');
     }
 
-    $first  = livewire(DishesActionTable::class);
+    $first = livewire(DishesActionTable::class);
     $second = livewire(DishesActionTable::class);
 
     expect($first->id())->not->toBe($second->id());
