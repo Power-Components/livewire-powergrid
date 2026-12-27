@@ -1,4 +1,12 @@
 window.pgAlpine.data('pgTomSelect', () => ({
+    element: null,
+    listeners: null,
+
+    destroy() {
+        this.listeners?.abort()
+        this.element?.tomselect?.destroy()
+    },
+
     init() {
         const params = JSON.parse(this.$el.dataset.pgParams || '{}')
 
@@ -11,6 +19,10 @@ window.pgAlpine.data('pgTomSelect', () => ({
         }
 
         const element = this.$refs[`select_picker_${params.dataField}_${params.tableName}`]
+
+        const listeners = new AbortController()
+        this.element = element
+        this.listeners = listeners
 
         const defaultParams = {
             items: params.initialValues,
@@ -30,13 +42,13 @@ window.pgAlpine.data('pgTomSelect', () => ({
                     if (element) {
                         element.tomselect.clear(true)
                     }
-                })
+                }, { signal: listeners.signal })
 
                 window.addEventListener(`pg:clear_all_multi_select::${params.tableName}`, () => {
                     if (element) {
                         element.tomselect.clear(true)
                     }
-                })
+                }, { signal: listeners.signal })
 
                 window.addEventListener(`pg:restore_multi_select::${params.tableName}`, () => {
                     if (!element) {
@@ -46,7 +58,7 @@ window.pgAlpine.data('pgTomSelect', () => ({
                     const values = this.$wire.get('filters.' + params.dataField + '.value')
 
                     element.tomselect.setValue(Array.isArray(values) ? values : [])
-                })
+                }, { signal: listeners.signal })
             },
         }
 

@@ -102,6 +102,7 @@ PHP;
             'table.row',
             'table.cols',
             'table.th-empty',
+            'table.inline-filter',
             'table.inline-filters',
             'table.checkbox-all',
             'table.checkbox-row',

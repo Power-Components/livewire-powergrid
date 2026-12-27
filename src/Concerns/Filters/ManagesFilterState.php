@@ -71,6 +71,7 @@ trait ManagesFilterState
         }
 
         $this->renderFilterPanelPartial();
+        $this->renderDependentFilterPartials();
         $this->refreshTabsPartial();
     }
 
