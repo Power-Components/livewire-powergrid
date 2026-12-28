@@ -99,6 +99,11 @@ class PowerGridServiceProvider extends ServiceProvider
         }
 
         Blade::directive('theme', function ($expression) {
+            // Without a key it is Tailwind's CSS at-rule, like in Laravel's /up page.
+            if (trim((string) $expression) === '') {
+                return '@theme';
+            }
+
             return "<?php echo theme($expression); ?>";
         });
 
