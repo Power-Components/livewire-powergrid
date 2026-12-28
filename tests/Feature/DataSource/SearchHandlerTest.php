@@ -78,10 +78,10 @@ it('performs basic search on searchable columns', function () {
         ->assertDontSee('Peixada da chef Nábia');
 });
 
-it('searches with htmlspecialchars encoding removes dangerous chars', function () {
+it('finds nothing for markup that no record has', function () {
     $component = new class() extends PowerGridComponent
     {
-        public string $tableName = 'test-htmlspecialchars';
+        public string $tableName = 'test-markup-search';
 
         public function datasource()
         {
@@ -104,12 +104,10 @@ it('searches with htmlspecialchars encoding removes dangerous chars', function (
         }
     };
 
-    // htmlspecialchars will encode < > making search safe but also not matching
     Livewire::test($component::class)
         ->set('search', '<script>alert</script>')
         ->assertSee('No records found');
 
-    // But searching without HTML tags works fine
     Livewire::test($component::class)
         ->set('search', 'Pastel')
         ->assertSee('Pastel de Nata');

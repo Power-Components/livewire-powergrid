@@ -88,9 +88,7 @@ class Macros
                     return "LOWER({$quote}{$this->dataField}{$quote}) like ?";
                 },
                 'bindings' => [function (PowerGridComponent $component) {
-                    $search = htmlspecialchars($component->search, ENT_QUOTES | ENT_HTML5, 'UTF-8');
-
-                    return '%'.strtolower($search).'%';
+                    return '%'.strtolower($component->search).'%';
                 }],
                 'enabled' => function (PowerGridComponent $component) {
                     return filled($component->search);
