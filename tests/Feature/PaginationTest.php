@@ -65,6 +65,58 @@ it('properly displays record count and navigates', function () {
         ->assertDontSee('Dish-Item-01');
 });
 
+it('returns to the first page when the rows per page change', function (string $pageName) {
+    $component = new class() extends PowerGridComponent
+    {
+        public string $tableName = 'test-per-page-reset';
+
+        public string $testPageName = 'page';
+
+        public function datasource()
+        {
+            return collect(range(1, 30))->map(fn (int $i) => [
+                'id' => $i,
+                'name' => 'Dish-Item-'.str_pad((string) $i, 2, '0', STR_PAD_LEFT),
+            ]);
+        }
+
+        public function setUp(): array
+        {
+            return [
+                PowerGrid::footer()
+                    ->showPerPage(10)
+                    ->pageName($this->testPageName),
+            ];
+        }
+
+        public function fields(): PowerGridFields
+        {
+            return PowerGrid::fields()
+                ->add('id')
+                ->add('name');
+        }
+
+        public function columns(): array
+        {
+            return [
+                Column::make('Name', 'name'),
+            ];
+        }
+    };
+
+    Livewire::test($component::class, ['testPageName' => $pageName])
+        ->call('gotoPage', 3, $pageName)
+        ->assertSee('Dish-Item-21')
+        ->assertDontSee('Dish-Item-01')
+        ->set('setUp.footer.perPage', 50)
+        ->assertSet("paginators.{$pageName}", 1)
+        ->assertSee('Dish-Item-01')
+        ->assertSee('Dish-Item-30');
+})->with([
+    'default page name' => ['page'],
+    'custom page name' => ['dishesPage'],
+]);
+
 it('renders the configured record count mode', function (string $mode, array $expected) {
     $component = new class() extends PowerGridComponent
     {

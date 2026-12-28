@@ -175,6 +175,16 @@ it('ticks the rows of the next page while every record is selected', function ()
     expect($test->get('checkboxValues'))->toContain('6', '10');
 });
 
+it('ticks the new rows when the rows per page change while every record is selected', function () {
+    $test = Livewire::test(selectAllTable())
+        ->set('checkboxValues', ['1', '2', '3', '4', '5'])
+        ->call('selectAllRecords')
+        ->set('setUp.footer.perPage', 10);
+
+    expect($test->get('checkboxValues'))->toBe(array_map(strval(...), range(1, 10)))
+        ->and($test->instance()->allRecordsSelected())->toBeTrue();
+});
+
 it('selects every row of a collection datasource', function () {
     $component = new class() extends PowerGridComponent
     {
