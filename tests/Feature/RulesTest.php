@@ -593,3 +593,64 @@ describe('Rule::rows() painting is rendered server-side on the <tr>', function (
         expect($html)->not->toContain('pg-painted-row');
     });
 });
+
+it('applies the rules with unless() to the rows, the checkboxes and the buttons', function () {
+    $component = new class() extends PowerGridComponent
+    {
+        public string $tableName = 'rules-unless';
+
+        public function setUp(): array
+        {
+            $this->showCheckBox();
+
+            return [];
+        }
+
+        public function datasource()
+        {
+            return collect([
+                (object) ['id' => 1, 'status' => 'open'],
+                (object) ['id' => 2, 'status' => 'locked'],
+            ]);
+        }
+
+        public function fields(): PowerGridFields
+        {
+            return PowerGrid::fields()->add('id')->add('status');
+        }
+
+        public function columns(): array
+        {
+            return [Column::make('Id', 'id'), Column::make('Status', 'status'), Column::action('Action')];
+        }
+
+        public function actions($row): array
+        {
+            return [Button::add('edit')->slot("Edit {$row->id}")];
+        }
+
+        public function actionRules($row): array
+        {
+            $isOpen = fn ($row) => $row->status === 'open';
+
+            return [
+                Rule::checkbox()->unless($isOpen)->hide(),
+                Rule::rows()->unless($isOpen)->setAttribute('class', 'pg-locked-row'),
+                Rule::button('edit')->unless($isOpen)->hide(),
+            ];
+        }
+    };
+
+    $table = Livewire::test($component::class)
+        ->assertSee('Edit 1')
+        ->assertDontSee('Edit 2')
+        ->set('checkboxAll', true)
+        ->call('selectCheckboxAll')
+        ->assertSet('checkboxValues', ['1']);
+
+    preg_match_all('/<tr\b[^>]*wire:key="row-(\d)"[^>]*>/', $table->html(), $rows);
+
+    expect($rows[1])->toBe(['1', '2'])
+        ->and($rows[0][0])->not->toContain('pg-locked-row')
+        ->and($rows[0][1])->toContain('pg-locked-row');
+});

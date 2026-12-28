@@ -422,3 +422,14 @@ it('selects and deletes rows of every part of a UNION', function (Closure $datas
     'query builder' => [fn () => DB::table('select_items')->whereIn('id', [1, 2])->union(DB::table('select_items')->whereIn('id', [6, 7]))],
     'Eloquent' => [fn () => SelectItem::query()->whereIn('id', [1, 2])->union(SelectItem::query()->whereIn('id', [6, 7]))],
 ]);
+
+it('leaves out the records an unless() rule blocks', function () {
+    Livewire::test(selectAllTable(rules: fn () => [
+        Rule::checkbox()->unless(fn ($row) => $row->id !== 7)->disable(),
+        Rule::checkbox()->unless(fn ($row) => $row->id !== 8)->hide(),
+    ]))
+        ->call('selectAllRecords')
+        ->assertSet('selectedAllCount', 10)
+        ->call('runBulk')
+        ->assertSet('bulk', ['keys' => ['1', '2', '3', '4', '5', '6', '9', '10', '11', '12'], 'query' => 10]);
+});

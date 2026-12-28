@@ -10,6 +10,7 @@ use Illuminate\Database\Query\Grammars\SQLiteGrammar;
 use Illuminate\Pagination\AbstractPaginator;
 use Illuminate\Support\{Collection, Str};
 use Livewire\Attributes\Locked;
+use PowerComponents\LivewirePowerGrid\Support\Actions\ResolvedActionRule;
 use PowerComponents\Turbine\Components\Rules\RuleManager;
 use PowerComponents\Turbine\DataSource\ProcessDataSource;
 use PowerComponents\Turbine\DataSource\Support\Sql;
@@ -271,9 +272,7 @@ trait Checkbox
 
             // Not prepareActionRulesForRows(): it would write one cache entry per record. As there, the last rule wins.
             foreach ((array) $this->actionRules($row) as $rule) {
-                $when = data_get($rule, 'rule.when');
-
-                if (data_get($rule, 'forAction') === RuleManager::TYPE_CHECKBOX && is_callable($when) && $when($row)) {
+                if (data_get($rule, 'forAction') === RuleManager::TYPE_CHECKBOX && ResolvedActionRule::conditionPasses($rule, $row)) {
                     $isBlocked = data_get($rule, 'rule.hide') || data_get($rule, 'rule.disable');
                 }
             }

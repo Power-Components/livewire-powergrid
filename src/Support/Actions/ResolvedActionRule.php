@@ -24,6 +24,20 @@ final readonly class ResolvedActionRule
         public array $extra = [],
     ) {}
 
+    /** Whether the when() or the unless() of a rule lets it apply to the row. A rule has only one condition. */
+    public static function conditionPasses(mixed $rule, mixed $row): bool
+    {
+        $when = data_get($rule, 'rule.when');
+
+        if (is_callable($when)) {
+            return (bool) $when($row);
+        }
+
+        $unless = data_get($rule, 'rule.unless');
+
+        return is_callable($unless) && ! $unless($row);
+    }
+
     /**
      * @param  array<array-key, PluginBase>  $plugins
      */
@@ -34,11 +48,10 @@ final readonly class ResolvedActionRule
         bool $defaultShowToggleDetail,
         array $plugins,
     ): self {
-        $closureWhen = data_get($rule, 'rule.when');
         $closureLoop = data_get($rule, 'rule.loop');
         $attributes = data_get($rule, 'rule.setAttribute');
 
-        $apply = is_callable($closureWhen) ? (bool) $closureWhen($row) : false;
+        $apply = self::conditionPasses($rule, $row);
         $applyLoop = is_callable($closureLoop) ? (bool) $closureLoop($loop) : false;
 
         if (is_array($attributes) && isset($attributes['attribute'], $attributes['value']) && is_string($attributes['attribute'])) {
