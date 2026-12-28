@@ -462,6 +462,9 @@ class PowerGridComponent extends Component implements Context
         }
 
         if (str_contains($name, 'setUp.footer.perPage')) {
+            // The current page may not exist with the new page size.
+            $this->resetPage(data_get($this->setUp, 'footer.pageName', 'page'));
+
             $this->renderGridPartials();
         }
     }
