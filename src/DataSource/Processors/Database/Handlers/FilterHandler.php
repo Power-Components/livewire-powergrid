@@ -59,6 +59,18 @@ class FilterHandler
             }
 
             foreach ($newColumns as $field => $value) {
+                // Only fields with a declared filter are applied.
+                $isDeclared = $filterDefinitions->contains(fn ($filter) => in_array($field, [
+                    data_get($filter, 'field'),
+                    data_get($filter, 'column'),
+                    data_get($filter, 'dataField'),
+                    data_get($filter, 'filterRelation.field'),
+                ], true));
+
+                if (! $isDeclared) {
+                    continue;
+                }
+
                 $query->where(function ($query) use ($filterType, $field, $value, $filterDefinitions) {
                     $filter = function ($query, $filterDefinitions, $filterType, $field, $value) {
                         $filter = $filterDefinitions->filter(function ($filter) use ($field) {

@@ -11,7 +11,7 @@ use Illuminate\Pagination\AbstractPaginator;
 use Illuminate\Pagination\{LengthAwarePaginator, Paginator};
 use Illuminate\Support\Collection;
 use Illuminate\Support\{Collection as BaseCollection, Facades\Cache, Facades\DB};
-use Livewire\{Attributes\Computed, Component, WithPagination};
+use Livewire\{Attributes\Computed, Attributes\Locked, Component, WithPagination};
 use PowerComponents\LivewirePowerGrid\DataSource\ProcessDataSource;
 use PowerComponents\LivewirePowerGrid\Events\PowerGridPerformanceData;
 use PowerComponents\LivewirePowerGrid\Exceptions\TableNameCannotCalledDefault;
@@ -40,6 +40,7 @@ class PowerGridComponent extends Component
     use Concerns\Summarize;
     use WithPagination;
 
+    #[Locked]
     public array $theme = [];
 
     /**
@@ -229,6 +230,8 @@ class PowerGridComponent extends Component
     protected function getCacheKeys(): array
     {
         return [
+            // The signed-in user is part of the cache key.
+            json_encode(['user' => optional(auth())->id()]),
             json_encode(['page' => $this->getPage()]),
             json_encode(['perPage' => data_get($this->setUp, 'footer.perPage')]),
             json_encode(['search' => $this->search]),

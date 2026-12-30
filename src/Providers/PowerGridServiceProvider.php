@@ -6,6 +6,7 @@ use Illuminate\Database\Events\MigrationsEnded;
 use Illuminate\Support\Facades\{Blade, Event};
 use Illuminate\Support\ServiceProvider;
 use Laravel\Pulse\Facades\Pulse;
+use Livewire\Exceptions\MethodNotFoundException;
 use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
 use PowerComponents\LivewirePowerGrid\Commands\{CreateCommand, PublishCommand, UpdateCommand};
@@ -18,12 +19,34 @@ use PowerComponents\LivewirePowerGrid\{DataSource\Processors\Database\Handlers\S
     Livewire\PerformanceCard,
     PowerGridManager,
     Testing\TestActions};
+use PowerComponents\LivewirePowerGrid\PowerGridComponent;
 use PowerComponents\LivewirePowerGrid\Support\PowerGridTableCache;
 
 /** @codeCoverageIgnore */
 class PowerGridServiceProvider extends ServiceProvider
 {
     private string $packageName = 'livewire-powergrid';
+
+    /** Methods that configure or drive the grid server-side: never a browser action. */
+    private const SERVER_ONLY_METHODS = [
+        'datasource', 'columns', 'setUp', 'header', 'filters', 'actions', 'actionRules',
+        'rowTemplates', 'template', 'fields', 'relationSearch', 'searchMorphs', 'customThemeClass',
+        'transformQuery', 'transformRows', 'transformActions',
+        'onUpdatedEditable', 'onUpdatedToggleable',
+        'afterChangedBooleanFilter', 'afterChangedInputTextFilter', 'afterChangedMultiSelectFilter',
+        'afterChangedNumberEndFilter', 'afterChangedNumberStartFilter', 'afterChangedSelectFilter',
+        'prepareToExport', 'runOnQueue', 'prepareActionRulesForRows', 'prepareActionsResources',
+        'prepareRowTemplates', 'resolveActionRules', 'storeActionsHeaderInJSWindow', 'dispatchActionsToJS',
+        'getPublicPropertiesDefinedInComponent', 'persist', 'persistState',
+        'showCheckBox', 'showRadioButton',
+    ];
+
+    private static function isServerOnly(string $method): bool
+    {
+        return (str_starts_with($method, '__') && $method !== '__dispatch')
+            || str_starts_with($method, 'render')
+            || in_array($method, self::SERVER_ONLY_METHODS, true);
+    }
 
     public function boot(): void
     {
@@ -38,6 +61,14 @@ class PowerGridServiceProvider extends ServiceProvider
         $this->loadTranslationsFrom(__DIR__.'/../../resources/lang', $this->packageName);
 
         Testable::mixin(new TestActions());
+
+        if ($this->app->bound('livewire')) {
+            \Livewire\on('call', function (mixed $component, string $method) {
+                if ($component instanceof PowerGridComponent && self::isServerOnly($method)) {
+                    throw new MethodNotFoundException($method);
+                }
+            });
+        }
     }
 
     public function register(): void

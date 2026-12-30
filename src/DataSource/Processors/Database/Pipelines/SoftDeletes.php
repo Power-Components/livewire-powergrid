@@ -17,6 +17,11 @@ class SoftDeletes
             return $next($query);
         }
 
+        // Honour the client's choice only when the grid turned soft-delete filtering on.
+        if (! data_get($this->component->setUp, 'header.softDeletes')) {
+            return $next($query);
+        }
+
         $softDeletes = data_get($this->component, 'softDeletes');
 
         if ($softDeletes === 'withTrashed') {

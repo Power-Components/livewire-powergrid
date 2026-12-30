@@ -2,7 +2,9 @@
 
 use Illuminate\Support\Facades\Config;
 use Laravel\Scout\Builder as ScoutBuilder;
+use Laravel\Scout\Engines\{Engine, NullEngine, TypesenseEngine};
 use PowerComponents\LivewirePowerGrid\DataSource\Processors\Scout\Pipelines\{Filters, Search, Sorting};
+use PowerComponents\LivewirePowerGrid\Facades\Filter;
 use PowerComponents\LivewirePowerGrid\PowerGridComponent;
 use PowerComponents\LivewirePowerGrid\Tests\Concerns\Models\Dish;
 
@@ -78,6 +80,14 @@ describe('Scout Filters Pipeline', function () {
                     'status' => 'active',
                 ],
             ];
+
+            public function filters(): array
+            {
+                return [
+                    Filter::select('category_id'),
+                    Filter::select('status'),
+                ];
+            }
         };
 
         $builder = new ScoutBuilder(new Dish(), '');
@@ -104,6 +114,60 @@ describe('Scout Filters Pipeline', function () {
         expect($result->wheres)->toBeEmpty();
     });
 
+    it('should only apply declared filters', function () {
+        $component = new class() extends PowerGridComponent
+        {
+            public array $filters = [
+                'select' => ['category_id' => '2'],
+                'input_text' => ['name' => 'Pizza'],
+            ];
+
+            public function filters(): array
+            {
+                return [Filter::inputText('name')];
+            }
+        };
+
+        $builder = (new ScoutBuilder(new Dish(), ''))->where('category_id', 1);
+        $pipeline = new Filters($component);
+
+        $result = $pipeline->handle($builder, fn ($builder) => $builder);
+
+        expect($result->wheres)->toBe(['category_id' => 1, 'name' => 'Pizza']);
+    });
+
+    it('should send values in the form the engine expects', function (string $engine, string $value, string $sent) {
+        $component = new class() extends PowerGridComponent
+        {
+            public function filters(): array
+            {
+                return [Filter::inputText('name')];
+            }
+        };
+        $component->filters = ['input_text' => ['name' => $value]];
+
+        $model = new class() extends Dish
+        {
+            public static string $engine;
+
+            public function searchableUsing(): Engine
+            {
+                return (new ReflectionClass(self::$engine))->newInstanceWithoutConstructor();
+            }
+        };
+        $model::$engine = $engine;
+
+        $result = (new Filters($component))->handle(new ScoutBuilder($model, ''), fn ($builder) => $builder);
+
+        expect($result->wheres)->toBe(['name' => $sent]);
+    })->with([
+        'Typesense, one word' => [TypesenseEngine::class, 'Pastel', 'Pastel'],
+        'Typesense, number' => [TypesenseEngine::class, '-10.5', '-10.5'],
+        'Typesense, free text' => [TypesenseEngine::class, 'Pastel de Nata (2)', '`Pastel de Nata (2)`'],
+        'Typesense, text with a backtick' => [TypesenseEngine::class, 'Pastel ` Nata', '`Pastel  Nata`'],
+        'other engine' => [NullEngine::class, 'Pastel de Nata (2)', 'Pastel de Nata (2)'],
+    ]);
+
     it('should handle multiple filter types', function () {
         $component = new class() extends PowerGridComponent
         {
@@ -112,6 +176,15 @@ describe('Scout Filters Pipeline', function () {
                 'input_text' => ['name' => 'Pizza'],
                 'number' => ['price' => '10'],
             ];
+
+            public function filters(): array
+            {
+                return [
+                    Filter::select('category_id'),
+                    Filter::inputText('name'),
+                    Filter::number('price'),
+                ];
+            }
         };
 
         $builder = new ScoutBuilder(new Dish(), '');
@@ -136,6 +209,14 @@ describe('Scout Filters Pipeline', function () {
                     'field2' => 'value2',
                 ],
             ];
+
+            public function filters(): array
+            {
+                return [
+                    Filter::select('field1'),
+                    Filter::inputText('field2'),
+                ];
+            }
         };
 
         $builder = new ScoutBuilder(new Dish(), '');
@@ -289,6 +370,13 @@ describe('Scout Pipeline Integration', function () {
             public array $filters = [
                 'select' => ['category_id' => '1'],
             ];
+
+            public function filters(): array
+            {
+                return [
+                    Filter::select('category_id'),
+                ];
+            }
 
             public string $sortField = 'name';
 

@@ -76,7 +76,8 @@ class Export
                             if ($stripTags === true) {
                                 $value = strip_tags($value);
                             }
-                            $item->put($column->title, html_entity_decode($value, ENT_QUOTES | ENT_HTML5, 'UTF-8'));
+                            $value = html_entity_decode($value, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+                            $item->put($column->title, $this->neutralizeFormula($value));
                         }
                     }
 
@@ -93,5 +94,25 @@ class Export
             'headers' => $header->all(),
             'rows' => $data->all(),
         ];
+    }
+
+    /**
+     * Prefix a value that a spreadsheet would read as a formula with a single quote,
+     * so an exported cell starting with = + - @ is shown as text.
+     */
+    private function neutralizeFormula(mixed $value): mixed
+    {
+        if (! is_string($value)) {
+            return $value;
+        }
+
+        $probe = ltrim($value, ' 	
+');
+
+        if ($probe !== '' && in_array($probe[0], ['=', '+', '-', '@'], true)) {
+            return "'".$value;
+        }
+
+        return $value;
     }
 }

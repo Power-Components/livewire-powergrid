@@ -11,6 +11,11 @@ trait Listeners
     #[On('pg:editable-{tableName}')]
     public function inputTextChanged(string|int $id, string $field, string $value): void
     {
+        // Only fields declared with editable() are accepted.
+        if (str_contains($field, '.') || ! in_array($field, $this->editableFields(), true)) {
+            return;
+        }
+
         data_set($this, "$field.{$id}", $value);
 
         $this->onUpdatedEditable($id, $field, $value);
@@ -55,5 +60,20 @@ trait Listeners
         }
 
         $this->dispatch('$commit')->self();
+    }
+
+    /**
+     * dataFields of the columns declared with editable(), the only fields inputTextChanged() may write.
+     *
+     * @return array<int, string>
+     */
+    private function editableFields(): array
+    {
+        return collect($this->columns())
+            ->filter(fn ($column) => filled(data_get($column, 'editable')))
+            ->map(fn ($column) => strval(data_get($column, 'dataField', data_get($column, 'field'))))
+            ->filter()
+            ->values()
+            ->all();
     }
 }
