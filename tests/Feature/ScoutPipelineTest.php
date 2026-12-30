@@ -3,9 +3,9 @@
 use Illuminate\Support\Facades\Config;
 use Laravel\Scout\Builder as ScoutBuilder;
 use Laravel\Scout\Engines\{Engine, MeilisearchEngine, NullEngine, TypesenseEngine};
+use PowerComponents\LivewirePowerGrid\{Column, PowerGridComponent};
 use PowerComponents\LivewirePowerGrid\DataSource\Processors\Scout\Pipelines\{Filters, Search, Sorting};
 use PowerComponents\LivewirePowerGrid\Facades\Filter;
-use PowerComponents\LivewirePowerGrid\PowerGridComponent;
 use PowerComponents\LivewirePowerGrid\Tests\Concerns\Models\Dish;
 
 beforeEach(function () {
@@ -332,6 +332,35 @@ describe('Scout Sorting Pipeline', function () {
             ->and($orders[2])->toBe(['column' => 'category_id', 'direction' => 'asc']);
     });
 
+    it('should sort by the columns of the table', function (string $sortField, bool $multiSort, array $expected) {
+        $component = new class() extends PowerGridComponent
+        {
+            public function columns(): array
+            {
+                return [
+                    Column::make('Name', 'name'),
+                    Column::make('Price', 'price_formatted', 'price'),
+                ];
+            }
+        };
+        $component->multiSort = $multiSort;
+        $component->sortField = $sortField;
+        $component->sortArray = [$sortField => 'desc'];
+        $component->sortDirection = 'desc';
+
+        $builder = (new Sorting($component))->handle(new ScoutBuilder(new Dish(), ''), fn ($builder) => $builder);
+
+        expect(array_column($builder->orders, 'column'))->toBe($expected);
+    })->with([
+        'field' => ['name', false, ['name']],
+        'field, multi sort' => ['name', true, ['name']],
+        'data field' => ['price', false, ['price']],
+        'default of the component' => ['id', false, ['id']],
+        'other' => ['stored_at', false, []],
+        'other, multi sort' => ['stored_at', true, []],
+        'two columns in one' => ['name,price', false, []],
+    ]);
+
     it('should not modify builder when sortField is blank', function () {
         $component = new class() extends PowerGridComponent
         {
@@ -446,7 +475,7 @@ describe('Scout Pipeline Integration', function () {
         $ordersProperty = $reflection->getProperty('orders');
         $orders = $ordersProperty->getValue($builder);
 
-        expect($builder->query)->toBe('pizza,')
+        expect($builder->query)->toBe('pizza')
             ->and($builder->wheres)->toHaveCount(1)
             ->and($builder->wheres['category_id'])->toBe('1')
             ->and($orders)->toHaveCount(1)

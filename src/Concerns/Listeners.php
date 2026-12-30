@@ -131,7 +131,12 @@ trait Listeners
             }
         }
 
+        // Scout 10 keeps one condition per field.
+        if (! $query instanceof ScoutBuilder || ! array_key_exists($key, $query->wheres)) {
+            $query->where($key, $id);
+        }
+
         // In a union, the condition reaches only the first query.
-        return $query->where($key, $id)->get()->first($hasKey);
+        return $query->get()->first($hasKey);
     }
 }

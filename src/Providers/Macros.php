@@ -6,7 +6,7 @@ use Illuminate\Container\Container;
 use Illuminate\Pagination\{LengthAwarePaginator, Paginator};
 use Illuminate\Support\Js;
 use Laravel\Scout\{Builder, Builder as ScoutBuilder};
-use Laravel\Scout\Contracts\PaginatesEloquentModels;
+use Laravel\Scout\Contracts\{PaginatesEloquentModels, PaginatesEloquentModelsUsingDatabase};
 use PowerComponents\LivewirePowerGrid\{Button, Column, PowerGridComponent};
 use PowerComponents\LivewirePowerGrid\Components\Rules\RuleActions;
 use PowerComponents\LivewirePowerGrid\DataSource\Support\Sql;
@@ -274,6 +274,10 @@ class Macros
 
                 if ($engine instanceof PaginatesEloquentModels) {
                     return $engine->paginate($this, $perPage, $page)->appends('query', $this->query);
+                }
+
+                if ($engine instanceof PaginatesEloquentModelsUsingDatabase) {
+                    return $engine->paginateUsingDatabase($this, $perPage, $pageName, $page)->appends('query', $this->query);
                 }
 
                 $page = $page ?: Paginator::resolveCurrentPage($pageName);

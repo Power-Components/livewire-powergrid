@@ -47,6 +47,7 @@ class ScoutBuilderProcessor extends DataSourceBase
         return [
             'results' => $paginate,
             'transformTime' => $transformResult->transformTimeInMs,
+            'actionsByRow' => $transformResult->actionsByRow,
         ];
     }
 }
