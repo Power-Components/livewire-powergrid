@@ -3,7 +3,6 @@
 namespace PowerComponents\LivewirePowerGrid\Concerns;
 
 use Livewire\Attributes\{Computed, Locked};
-use Livewire\Features\SupportLockedProperties\CannotUpdateLockedPropertyException;
 use PowerComponents\LivewirePowerGrid\Facades\PowerGrid;
 use PowerComponents\LivewirePowerGrid\PowerGridFields;
 use PowerComponents\Turbine\Components\Filters\FilterBase;
@@ -74,57 +73,6 @@ trait Base
         $this->reorderColumns(array_map(static fn ($column) => data_get($column, 'field'), $incomingColumns));
 
         unset($this->visibleColumns, $this->columnViewModels, $this->hasColumnFilters);
-    }
-
-    // #[Locked] is lost when a subclass redeclares the property; reject client writes the same way.
-    public function updatingPrimaryKey(): void
-    {
-        throw new CannotUpdateLockedPropertyException('primaryKey');
-    }
-
-    public function updatingPrimaryKeyAlias(): void
-    {
-        throw new CannotUpdateLockedPropertyException('primaryKeyAlias');
-    }
-
-    public function updatingTableName(): void
-    {
-        throw new CannotUpdateLockedPropertyException('tableName');
-    }
-
-    public function updatingLoadingComponent(): void
-    {
-        throw new CannotUpdateLockedPropertyException('loadingComponent');
-    }
-
-    public function updatingIgnoreTablePrefix(): void
-    {
-        throw new CannotUpdateLockedPropertyException('ignoreTablePrefix');
-    }
-
-    public function updatingCurrentTable(): void
-    {
-        throw new CannotUpdateLockedPropertyException('currentTable');
-    }
-
-    public function updatingSupportModel(): void
-    {
-        throw new CannotUpdateLockedPropertyException('supportModel');
-    }
-
-    public function updatingPaginateRaw(): void
-    {
-        throw new CannotUpdateLockedPropertyException('paginateRaw');
-    }
-
-    public function updatingIsExporting(): void
-    {
-        throw new CannotUpdateLockedPropertyException('isExporting');
-    }
-
-    public function updatingPruneHiddenColumns(): void
-    {
-        throw new CannotUpdateLockedPropertyException('pruneHiddenColumns');
     }
 
     public function stripServerOwnedSnapshot(): void

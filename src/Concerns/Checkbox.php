@@ -116,7 +116,7 @@ trait Checkbox
 
         $matching = $query !== null
             ? $query->pluck($this->qualifiedCheckboxAttribute($query))
-            : collect((new ExportEngine())->prepareDataset($this, []))->pluck($this->checkboxAttribute);
+            : collect((new ExportEngine())->prepareDataset($this, []))->pluck($this->checkboxAttribute)->diff($this->blockedSelectionKeys());
 
         $matchingKeys = array_map(fn (mixed $key): string => is_scalar($key) ? (string) $key : '', $matching->all());
 
@@ -148,7 +148,19 @@ trait Checkbox
                 ? new Expression('cast('.$base->getGrammar()->wrap($attribute).' as text)') // @phpstan-ignore argument.type
                 : $attribute;
 
-            return $this->withoutHaving($query->whereIn($column, $this->checkboxValues), $attribute);
+            $query->whereIn($column, $this->checkboxValues);
+
+            $blockedTicked = $this->blockedKeysOf($query);
+
+            if (array_filter($blockedTicked, is_string(...)) !== []) {
+                $query->whereNotIn($attribute, $blockedTicked);
+            } elseif ($blockedTicked !== []) {
+                /** @var Collection<int, mixed> $blockedKeys */
+                $blockedKeys = collect($blockedTicked);
+                ($query instanceof EloquentBuilder ? $query->getQuery() : $query)->whereIntegerNotInRaw($attribute, $blockedKeys);
+            }
+
+            return $this->withoutHaving($query, $attribute);
         }
 
         $blocked = $this->blockedKeysOf($query);

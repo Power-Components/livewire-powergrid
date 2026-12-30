@@ -103,7 +103,13 @@ class PowerGridComponent extends Component implements Context
     /** Whether rows are grouped: groupBy names a column (a client cannot group by anything else). */
     public function groupingActive(): bool
     {
-        return $this->groupBy !== '' && $this->isValidSortField($this->groupBy);
+        if ($this->groupBy === '' || ! $this->isValidSortField($this->groupBy)) {
+            return false;
+        }
+
+        $column = $this->groupColumn();
+
+        return $column !== null && ! (bool) data_get($column, 'forceHidden');
     }
 
     /** The column groupBy names, by its `field` or its `dataField`. */
@@ -113,7 +119,7 @@ class PowerGridComponent extends Component implements Context
             return null;
         }
 
-        return collect($this->columns ?: $this->declaredColumns())->first(
+        return collect($this->declaredColumns())->first(
             fn ($column) => in_array($this->groupBy, [data_get($column, 'field'), data_get($column, 'dataField')], true)
         );
     }
@@ -402,15 +408,8 @@ class PowerGridComponent extends Component implements Context
         $this->stripServerOwnedSnapshot();
     }
 
-    public function updatedColumns(): void
-    {
-        $this->rebindServerOwnedState();
-    }
-
-    public function updatedSetUp(): void
-    {
-        $this->rebindServerOwnedState();
-    }
+    /** Free for the application, which may call the parent. */
+    public function updatedSetUp(): void {}
 
     /**
      * @throws TableNameCannotCalledDefault

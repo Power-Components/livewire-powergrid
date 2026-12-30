@@ -2,10 +2,12 @@
 
 namespace PowerComponents\LivewirePowerGrid\Providers;
 
+use Closure;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\ServiceProvider;
 use Livewire\Blaze\Blaze;
 use Livewire\Exceptions\MethodNotFoundException;
+use Livewire\Features\SupportLockedProperties\CannotUpdateLockedPropertyException;
 use Livewire\Features\SupportTesting\Testable;
 use PowerComponents\LivewirePowerGrid\Commands\{CreateCommand, GenerateThemeMetaCommand, PublishCommand};
 use PowerComponents\LivewirePowerGrid\Lite\Components as LiteComponents;
@@ -65,6 +67,23 @@ class PowerGridServiceProvider extends ServiceProvider
         'getPublicPropertiesDefinedInComponent',
     ];
 
+    /** Properties of the grid that the browser changes. The others are set on the server. */
+    private const array BROWSER_PROPERTIES = [
+        'checkboxAll', 'checkboxValues', 'draftFilters', 'enabledFilters', 'filterBuilder', 'filters',
+        'groupBy', 'groupDirection', 'multiSort', 'openedDetailIds', 'paginators', 'readyToLoad', 'search',
+        'selectedAllRecords', 'selectedRow', 'showFilters', 'sortArray', 'sortDirection', 'sortField',
+    ];
+
+    /** Properties that the application adds to its component follow the rules of Livewire. */
+    private static function browserMayUpdate(string $path): bool
+    {
+        $property = explode('.', $path)[0];
+
+        return $path === 'setUp.footer.perPage'
+            || in_array($property, self::BROWSER_PROPERTIES, true)
+            || ! property_exists(PowerGridComponent::class, $property);
+    }
+
     // `__call` would forward to any method, and Context methods are engine hooks, never client actions.
     private static function isServerOnly(string $method): bool
     {
@@ -89,6 +108,20 @@ class PowerGridServiceProvider extends ServiceProvider
                 if ($component instanceof PowerGridComponent && self::isServerOnly($method)) {
                     throw new MethodNotFoundException($method);
                 }
+            });
+
+            \Livewire\before('update', function (mixed $component, string $path): ?Closure {
+                if (! $component instanceof PowerGridComponent) {
+                    return null;
+                }
+
+                if (! self::browserMayUpdate($path)) {
+                    throw new CannotUpdateLockedPropertyException($path);
+                }
+
+                return $path === 'setUp.footer.perPage'
+                    ? fn () => \Livewire\invade($component)->rebindServerOwnedState()
+                    : null;
             });
         }
 

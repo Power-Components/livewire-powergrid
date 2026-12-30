@@ -1,5 +1,6 @@
 <?php
 
+use Livewire\Features\SupportLockedProperties\CannotUpdateLockedPropertyException;
 use Livewire\Livewire;
 use PowerComponents\LivewirePowerGrid\{Column, PowerGridComponent, PowerGridFields};
 use PowerComponents\LivewirePowerGrid\Facades\PowerGrid;
@@ -45,37 +46,18 @@ function columnByField(mixed $columns, string $field): mixed
     return collect($columns)->first(fn ($column) => data_get($column, 'field') === $field);
 }
 
-it('drops a tampered column title on the next request', function () {
-    $test = Livewire::test(SnapshotHarness::class)
-        ->set('columns.0.title', '<img src=x onerror=alert(1)>')
-        ->call('$refresh');
-
-    expect($test->html())->not->toContain('<img src=x onerror=alert(1)>')
-        ->and(data_get($test->get('columns.0'), 'title'))->toBeNull()
-        ->and(data_get(columnByField($test->instance()->declaredColumns(), 'name'), 'title'))->toBe('Name');
-});
-
-it('drops a customContent view injected through the snapshot', function () {
-    $test = Livewire::test(SnapshotHarness::class)
-        ->set('columns.0.customContent', [
-            'view' => 'livewire-powergrid::tests.svg',
-            'params' => [],
-        ]);
-
-    expect(data_get($test->get('columns.0'), 'customContent'))->toBeEmpty();
-});
-
-it('does not un-hide a forceHidden column from the snapshot', function () {
-    $test = Livewire::test(SnapshotHarness::class)
-        ->set('columns.1.hidden', false)
-        ->set('columns.1.forceHidden', false)
-        ->call('$refresh');
-
-    $secret = columnByField($test->get('columns'), 'secret');
-
-    expect(data_get($secret, 'hidden'))->toBeTrue()
-        ->and(data_get($secret, 'forceHidden'))->toBeTrue();
-});
+it('sets the columns and the setup on the server', function (string $path, mixed $value) {
+    Livewire::test(SnapshotHarness::class)->set($path, $value);
+})->with([
+    'title' => ['columns.0.title', 'Other'],
+    'content' => ['columns.0.customContent', ['view' => 'livewire-powergrid::tests.svg', 'params' => []]],
+    'visibility' => ['columns.1.forceHidden', false],
+    'columns' => ['columns', []],
+    'export file' => ['setUp.exportable.fileName', 'other'],
+    'export job' => ['setUp.exportable.jobClass', 'App\\Jobs\\Example'],
+    'setup' => ['setUp', []],
+    'footer' => ['setUp.footer', ['perPage' => 25]],
+])->throws(CannotUpdateLockedPropertyException::class);
 
 it('keeps a legitimate hidden flag from toggle columns', function () {
     $test = Livewire::test(SnapshotHarness::class)
@@ -86,20 +68,6 @@ it('keeps a legitimate hidden flag from toggle columns', function () {
     $test->call('$refresh');
 
     expect(data_get(columnByField($test->get('columns'), 'name'), 'hidden'))->toBeTrue();
-});
-
-it('restores exportable.fileName from the server declaration', function () {
-    $test = Livewire::test(SnapshotHarness::class)
-        ->set('setUp.exportable.fileName', '../../public/pwned')
-        ->set('setUp.exportable.jobClass', 'App\\Jobs\\EvilJob')
-        ->call('$refresh');
-
-    expect(data_get($test->get('setUp'), 'exportable'))->toBeNull();
-
-    $exportable = data_get($test->instance()->resolvedSetUp(), 'exportable');
-
-    expect(data_get($exportable, 'fileName'))->toBe('dishes-export')
-        ->and(data_get($exportable, 'jobClass'))->toBeIn([null, '']);
 });
 
 it('rejects a perPage value that is not in the footer allowlist', function () {
