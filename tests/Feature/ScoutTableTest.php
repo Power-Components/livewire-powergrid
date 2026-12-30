@@ -2,7 +2,7 @@
 
 use Laravel\Scout\{Builder as ScoutBuilder, ScoutServiceProvider, Searchable};
 use PowerComponents\LivewirePowerGrid\{Button, Column, PowerGridComponent, PowerGridFields};
-use PowerComponents\LivewirePowerGrid\Facades\PowerGrid;
+use PowerComponents\LivewirePowerGrid\Facades\{PowerGrid, Rule};
 use PowerComponents\LivewirePowerGrid\Tests\Concerns\Models\Category;
 
 use function PowerComponents\LivewirePowerGrid\Tests\Plugins\livewire;
@@ -52,6 +52,35 @@ class ScoutCategoriesTable extends PowerGridComponent
         return [
             Button::add('edit')->slot("Edit {$row->name}"),
         ];
+    }
+}
+
+class ScoutEditableCategoryTable extends ScoutCategoriesTable
+{
+    public array $saved = [];
+
+    public function datasource(): ScoutBuilder
+    {
+        return ScoutCategory::search()->where('id', 1);
+    }
+
+    public function columns(): array
+    {
+        return [
+            Column::make('Id', 'id'),
+            Column::make('Name', 'name')->editOnClick(),
+            Column::action('Action'),
+        ];
+    }
+
+    public function actionRules($row): array
+    {
+        return [Rule::rows()->when(fn ($row) => $row->id === 0)->disableEditOnClick()];
+    }
+
+    public function onUpdatedEditable(string|int $id, string $field, string $value): void
+    {
+        $this->saved[] = [$id, $value];
     }
 }
 
@@ -118,3 +147,11 @@ it('searches a Scout datasource', function (string $engine) {
         ->assertSee('Sopas')
         ->assertDontSee('Carnes');
 })->with(['collection', 'database']);
+
+it('saves the cells of the rows of a Scout datasource', function (string $engine, int $id, array $saved) {
+    config()->set('scout.driver', $engine);
+
+    livewire(ScoutEditableCategoryTable::class)
+        ->dispatch('pg:editable-scout-categories', id: $id, field: 'name', value: 'New')
+        ->assertSet('saved', $saved);
+})->with(['collection', 'database'])->with([[1, [[1, 'New']]], [2, []]]);
