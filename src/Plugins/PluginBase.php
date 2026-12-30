@@ -3,8 +3,10 @@
 namespace PowerComponents\LivewirePowerGrid\Plugins;
 
 use Illuminate\Database\Eloquent\{Builder as EloquentBuilder, Model};
+use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Collection;
+use Laravel\Scout\Builder;
 use PowerComponents\LivewirePowerGrid\{Column, PowerGridComponent};
 use PowerComponents\Turbine\{Column as TurbineColumn, Turbine};
 use PowerComponents\Turbine\DataSource\ProcessDataSource;
@@ -88,11 +90,7 @@ abstract class PluginBase
     {
         $row = $this->scopedRecord($id);
 
-        if ($row === false) {
-            return (object) [];
-        }
-
-        if ($row === null) {
+        if ($row === false || $row === null) {
             return null;
         }
 
@@ -101,7 +99,7 @@ abstract class PluginBase
 
     /**
      * The record behind $id, reached through the component's own datasource and transformQuery() scope.
-     * Null when it is out of scope, false when the datasource cannot be looked up by key.
+     * Null when the datasource does not return it.
      *
      * @return array<mixed>|object|false|null
      */
@@ -114,6 +112,11 @@ abstract class PluginBase
         $datasource = ProcessDataSource::make($this->component)->resolveDatasource();
         $query = Turbine::applyTransformQuery($this->component, is_array($datasource) ? collect($datasource) : $datasource);
 
+        // A relation datasource keeps its constraints in its underlying query.
+        if ($query instanceof Relation) {
+            $query = $query->getQuery();
+        }
+
         if ($query instanceof Collection) {
             $row = $query->first(function ($row) use ($id) {
                 $key = data_get($row, $this->component->realPrimaryKey());
@@ -124,11 +127,36 @@ abstract class PluginBase
             /** @var EloquentBuilder<Model>|QueryBuilder $query */
             $query = Turbine::applySoftDeletes($this->component, $query);
             $row = Sql::findRow($query, $this->component->primaryKey, $id);
+        } elseif ($query instanceof Builder) {
+            $row = $this->scopedScoutRecord($query, $id);
         } else {
-            return false;
+            return null;
         }
 
         return is_object($row) || is_array($row) ? $row : null;
+    }
+
+    /**
+     * The record behind $id in a Scout search. The engine has to be able to filter by the key.
+     *
+     * @param  Builder<Model>  $query
+     */
+    protected function scopedScoutRecord(Builder $query, string $id): ?object
+    {
+        $query = clone $query;
+
+        // Scout 10 keeps one condition per field.
+        if (! array_key_exists($this->component->primaryKey, $query->wheres)) {
+            $query->where($this->component->primaryKey, $id);
+        }
+
+        $row = $query->get()->first(function ($row) use ($id) {
+            $key = data_get($row, $this->component->realPrimaryKey());
+
+            return is_scalar($key) && (string) $key === $id;
+        });
+
+        return is_object($row) ? $row : null;
     }
 
     /** @return Column|array<mixed, mixed>|stdClass|null */

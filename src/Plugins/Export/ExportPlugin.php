@@ -258,7 +258,9 @@ class ExportPlugin extends PluginBase
 
         $allSelected = $selected && $this->component->allRecordsSelected();
 
-        if (count($this->component->checkboxValues) === 0 && $selected && ! $allSelected) {
+        $selectedKeys = $selected && ! $allSelected ? $this->component->selectedKeys() : [];
+
+        if ($selected && ! $allSelected && $selectedKeys === []) {
             return false;
         }
 
@@ -269,7 +271,7 @@ class ExportPlugin extends PluginBase
         $exportOptions = (array) data_get($this->component->setUp, 'exportable', []);
 
         if ($selected && ! $allSelected) {
-            $exportOptions['selectedKeys'] = $this->component->checkboxValues;
+            $exportOptions['selectedKeys'] = $selectedKeys;
         }
 
         // "Select all" covers every record the filters match, except the ones a checkbox rule blocks.
