@@ -76,7 +76,7 @@ class Export
                             if ($stripTags === true) {
                                 $value = strip_tags($value);
                             }
-                            $item->put($column->title, html_entity_decode($value, ENT_QUOTES | ENT_HTML5, 'UTF-8'));
+                            $item->put($column->title, $this->asText(html_entity_decode($value, ENT_QUOTES | ENT_HTML5, 'UTF-8')));
                         }
                     }
 
@@ -93,5 +93,12 @@ class Export
             'headers' => $header->all(),
             'rows' => $data->all(),
         ];
+    }
+
+    private function asText(string $value): string
+    {
+        $isNumber = preg_match('/^\s*[+-]?[\d.,]+\s*%?\s*$/D', $value) === 1;
+
+        return ! $isNumber && preg_match('/^\s*[=+\-@]/', $value) === 1 ? "'".$value : $value;
     }
 }

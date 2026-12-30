@@ -229,6 +229,7 @@ class PowerGridComponent extends Component
     protected function getCacheKeys(): array
     {
         return [
+            json_encode(['user' => optional(auth())->id()]),
             json_encode(['page' => $this->getPage()]),
             json_encode(['perPage' => data_get($this->setUp, 'footer.perPage')]),
             json_encode(['search' => $this->search]),

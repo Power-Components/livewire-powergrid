@@ -17,6 +17,10 @@ class SoftDeletes
             return $next($query);
         }
 
+        if (! data_get($this->component->setUp, 'header.softDeletes')) {
+            return $next($query);
+        }
+
         $softDeletes = data_get($this->component, 'softDeletes');
 
         if ($softDeletes === 'withTrashed') {

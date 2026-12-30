@@ -28,7 +28,7 @@
         @foreach ($enabledFilters as $filter)
             @isset($filter['label'])
                 <div
-                    wire:click.prevent="clearFilter('{{ $filter['field'] }}')"
+                    wire:click.prevent="clearFilter(@js($filter['field']))"
                     class="pe-1"
                     role="button"
                 >
