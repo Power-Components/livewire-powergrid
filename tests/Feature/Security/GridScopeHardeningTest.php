@@ -80,7 +80,10 @@ class OwnDefaultsTable extends GroupHiddenTable
 
 it('sets the state of the grid on the server', function (string $table, string $path, mixed $value) {
     Livewire::test($table)->set($path, $value);
-})->with([GroupHiddenTable::class, OwnDefaultsTable::class])->with([
+})->with([
+    'defaults of the package' => [GroupHiddenTable::class],
+    'defaults of the component' => [OwnDefaultsTable::class],
+])->with([
     'primary key' => ['primaryKey', 'name'],
     'checkbox attribute' => ['checkboxAttribute', 'name'],
     'radio attribute' => ['radioAttribute', 'name'],
@@ -182,7 +185,10 @@ it('exports the selected rows', function (string $table, array $ticked, ?array $
     Livewire::test($table)->set('checkboxValues', $ticked)->call('exportToCsv', true);
 
     expect(KeepsRowsExport::$rows?->map(fn ($row) => (int) data_get($row, 'id'))->values()->all())->toBe($exported);
-})->with([CheckboxRuleTable::class, CheckboxRuleCollectionTable::class])->with([
+})->with([
+    'model' => [CheckboxRuleTable::class],
+    'collection' => [CheckboxRuleCollectionTable::class],
+])->with([
     'two rows, one without checkbox' => [['1', '2'], [2]],
     'only the one without checkbox' => [['1'], null],
 ]);
