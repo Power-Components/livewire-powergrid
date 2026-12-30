@@ -3,7 +3,6 @@
 namespace PowerComponents\LivewirePowerGrid\DataSource\Processors\Scout\Pipelines;
 
 use Closure;
-use Illuminate\Support\{Str, Stringable};
 use Laravel\Scout\Builder as ScoutBuilder;
 use PowerComponents\LivewirePowerGrid\PowerGridComponent;
 
@@ -17,12 +16,8 @@ final class Search
             return $next($builder);
         }
 
-        $builder->query = Str::of($builder->query)
-            ->when(
-                $this->component->search,
-                fn (Stringable $self) => $self->prepend($this->component->search.',')
-            )
-            ->toString();
+        // Engines that compare the text as it is, like `database`, would look for a trailing comma.
+        $builder->query = filled($builder->query) ? $this->component->search.','.$builder->query : $this->component->search;
 
         return $next($builder);
     }

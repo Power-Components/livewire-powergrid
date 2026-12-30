@@ -446,7 +446,7 @@ describe('Scout Pipeline Integration', function () {
         $ordersProperty = $reflection->getProperty('orders');
         $orders = $ordersProperty->getValue($builder);
 
-        expect($builder->query)->toBe('pizza,')
+        expect($builder->query)->toBe('pizza')
             ->and($builder->wheres)->toHaveCount(1)
             ->and($builder->wheres['category_id'])->toBe('1')
             ->and($orders)->toHaveCount(1)
