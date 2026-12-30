@@ -64,7 +64,6 @@ class FilterHandler
                     data_get($filter, 'field'),
                     data_get($filter, 'column'),
                     data_get($filter, 'dataField'),
-                    data_get($filter, 'filterRelation.field'),
                 ], true));
 
                 if (! $isDeclared) {

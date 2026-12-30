@@ -4,6 +4,7 @@ namespace PowerComponents\LivewirePowerGrid\Livewire;
 
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Collection;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 use Livewire\Mechanisms\ComponentRegistry;
 use PowerComponents\LivewirePowerGrid\Column;
@@ -12,34 +13,49 @@ use stdClass;
 /** @codeCoverageIgnore */
 class LazyChild extends Component
 {
+    #[Locked]
     public bool $checkbox = false;
 
+    #[Locked]
     public bool $checkboxAll = false;
 
+    #[Locked]
     public string $checkboxAttribute = '';
 
+    #[Locked]
     public bool $radio = false;
 
+    #[Locked]
     public string $radioAttribute = '';
 
+    #[Locked]
     public Collection $data;
 
+    #[Locked]
     public array $theme;
 
+    #[Locked]
     public array $setUp;
 
+    #[Locked]
     public Collection $columns;
 
+    #[Locked]
     public string $tableName;
 
+    #[Locked]
     public string $primaryKey = '';
 
+    #[Locked]
     public string|int $realPrimaryKey = '';
 
+    #[Locked]
     public string $parentName;
 
+    #[Locked]
     public string|int $childIndex;
 
+    #[Locked]
     public ?string $parentId = null;
 
     public function actionsFromView(mixed $row): ?View

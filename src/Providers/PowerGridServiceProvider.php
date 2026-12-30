@@ -7,6 +7,7 @@ use Illuminate\Support\Facades\{Blade, Event};
 use Illuminate\Support\ServiceProvider;
 use Laravel\Pulse\Facades\Pulse;
 use Livewire\Exceptions\MethodNotFoundException;
+use Livewire\Features\SupportLockedProperties\CannotUpdateLockedPropertyException;
 use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
 use PowerComponents\LivewirePowerGrid\Commands\{CreateCommand, PublishCommand, UpdateCommand};
@@ -21,13 +22,14 @@ use PowerComponents\LivewirePowerGrid\{DataSource\Processors\Database\Handlers\S
     Testing\TestActions};
 use PowerComponents\LivewirePowerGrid\PowerGridComponent;
 use PowerComponents\LivewirePowerGrid\Support\PowerGridTableCache;
+use PowerComponents\LivewirePowerGrid\Traits\WithExport;
 
 /** @codeCoverageIgnore */
 class PowerGridServiceProvider extends ServiceProvider
 {
     private string $packageName = 'livewire-powergrid';
 
-    /** Methods that configure or drive the grid server-side: never a browser action. */
+    /** Methods that configure the grid on the server. */
     private const SERVER_ONLY_METHODS = [
         'datasource', 'columns', 'setUp', 'header', 'filters', 'actions', 'actionRules',
         'rowTemplates', 'template', 'fields', 'relationSearch', 'searchMorphs', 'customThemeClass',
@@ -41,11 +43,29 @@ class PowerGridServiceProvider extends ServiceProvider
         'showCheckBox', 'showRadioButton',
     ];
 
-    private static function isServerOnly(string $method): bool
+    /** Properties of the grid that the browser changes. The others are set on the server. */
+    private const BROWSER_PROPERTIES = [
+        'checkboxAll', 'checkboxValues', 'filters', 'multiSort', 'paginators', 'search', 'selectedRow',
+        'showFilters', 'softDeletes', 'sortArray', 'sortDirection', 'sortField',
+    ];
+
+    private const BROWSER_SET_UP = '/^setUp\.(footer\.(perPage|recordCount)|header\.showMessageSoftDeletes)$/D';
+
+    /** Properties that the application adds to its component follow the rules of Livewire. */
+    private static function browserMayUpdate(PowerGridComponent $component, string $path): bool
     {
-        return (str_starts_with($method, '__') && $method !== '__dispatch')
-            || str_starts_with($method, 'render')
-            || in_array($method, self::SERVER_ONLY_METHODS, true);
+        $property = explode('.', $path)[0];
+
+        if (in_array($property, self::BROWSER_PROPERTIES, true)) {
+            return true;
+        }
+
+        if ($property === 'setUp') {
+            return preg_match(self::BROWSER_SET_UP, $path) === 1;
+        }
+
+        return ! property_exists(PowerGridComponent::class, $property)
+            && ! (property_exists(WithExport::class, $property) && in_array(WithExport::class, class_uses_recursive($component), true));
     }
 
     public function boot(): void
@@ -64,8 +84,14 @@ class PowerGridServiceProvider extends ServiceProvider
 
         if ($this->app->bound('livewire')) {
             \Livewire\on('call', function (mixed $component, string $method) {
-                if ($component instanceof PowerGridComponent && self::isServerOnly($method)) {
+                if ($component instanceof PowerGridComponent && in_array($method, self::SERVER_ONLY_METHODS, true)) {
                     throw new MethodNotFoundException($method);
+                }
+            });
+
+            \Livewire\on('update', function (mixed $component, string $path) {
+                if ($component instanceof PowerGridComponent && ! self::browserMayUpdate($component, $path)) {
+                    throw new CannotUpdateLockedPropertyException($path);
                 }
             });
         }

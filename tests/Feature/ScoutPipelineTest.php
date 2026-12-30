@@ -2,7 +2,7 @@
 
 use Illuminate\Support\Facades\Config;
 use Laravel\Scout\Builder as ScoutBuilder;
-use Laravel\Scout\Engines\{Engine, NullEngine, TypesenseEngine};
+use Laravel\Scout\Engines\{Engine, MeilisearchEngine, NullEngine, TypesenseEngine};
 use PowerComponents\LivewirePowerGrid\DataSource\Processors\Scout\Pipelines\{Filters, Search, Sorting};
 use PowerComponents\LivewirePowerGrid\Facades\Filter;
 use PowerComponents\LivewirePowerGrid\PowerGridComponent;
@@ -167,6 +167,52 @@ describe('Scout Filters Pipeline', function () {
         'Typesense, text with a backtick' => [TypesenseEngine::class, 'Pastel ` Nata', '`Pastel  Nata`'],
         'other engine' => [NullEngine::class, 'Pastel de Nata (2)', 'Pastel de Nata (2)'],
     ]);
+
+    it('should apply the filters with the datasource', function () {
+        $component = new class() extends PowerGridComponent
+        {
+            public array $filters = ['select' => ['category_id' => '2']];
+
+            public function filters(): array
+            {
+                return [Filter::select('category_id')];
+            }
+        };
+
+        $builder = (new ScoutBuilder(new Dish(), ''))->where('category_id', 1);
+        $result = (new Filters($component))->handle($builder, fn ($builder) => $builder);
+
+        expect($result->wheres)->toBe(['category_id' => 1]);
+    });
+
+    it('should send filter values to Meilisearch', function () {
+        $component = new class() extends PowerGridComponent
+        {
+            public array $filters = ['input_text' => ['name' => 'a "b" c']];
+
+            public function filters(): array
+            {
+                return [Filter::inputText('name')];
+            }
+        };
+
+        $engine = (new ReflectionClass(MeilisearchEngine::class))->newInstanceWithoutConstructor();
+
+        $model = new class() extends Dish
+        {
+            public static Engine $engine;
+
+            public function searchableUsing(): Engine
+            {
+                return self::$engine;
+            }
+        };
+        $model::$engine = $engine;
+
+        $builder = (new Filters($component))->handle(new ScoutBuilder($model, ''), fn ($builder) => $builder);
+
+        expect((new ReflectionMethod($engine, 'filters'))->invoke($engine, $builder))->toBe('name="a \\"b\\" c"');
+    });
 
     it('should handle multiple filter types', function () {
         $component = new class() extends PowerGridComponent

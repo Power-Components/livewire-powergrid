@@ -108,10 +108,9 @@ it('properly sorts ASC/DESC with: boolean', function (string $component, object 
 })->with('sort join');
 
 it('properly sorts ASC/DESC with: string-number', function (string $component, object $params) {
-    livewire($component)
+    livewire($component, ['ignoreTablePrefix' => false])
         ->call('setTestThemeClass', $params->theme)
         ->set('setUp.footer.perPage', '10')
-        ->set('ignoreTablePrefix', false)
         ->call('sortBy', 'stored_at')
         ->set('sortDirection', 'asc')
         ->assertSeeHtml('Dish A')

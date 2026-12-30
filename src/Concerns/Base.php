@@ -2,8 +2,7 @@
 
 namespace PowerComponents\LivewirePowerGrid\Concerns;
 
-use Livewire\Attributes\{Computed, Locked};
-use Livewire\Features\SupportLockedProperties\CannotUpdateLockedPropertyException;
+use Livewire\Attributes\Computed;
 use PowerComponents\LivewirePowerGrid\{Facades\PowerGrid, PowerGridFields};
 
 trait Base
@@ -28,28 +27,7 @@ trait Base
 
     public string $loadingComponent = '';
 
-    /** Server-owned: built in mount() from columns(). A browser update to it is rejected. */
-    #[Locked]
     public array $columns = [];
-
-    /**
-     * setUp is built on the server. The browser may change single display options, such as the rows per page.
-     */
-    public function updatingSetUp(mixed $value, ?string $key = null): void
-    {
-        $key = (string) $key;
-
-        // A whole section (no dot in the key) and the options below belong to the server.
-        $blocked = ! str_contains($key, '.')
-            || $key === 'header.softDeletes'
-            || str_contains($key, 'includeViewOn')
-            || str_ends_with($key, '.view')
-            || str_ends_with($key, '.viewIcon');
-
-        if ($blocked) {
-            throw new CannotUpdateLockedPropertyException('setUp.'.$key);
-        }
-    }
 
     public array $headers = [];
 

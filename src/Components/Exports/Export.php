@@ -76,8 +76,7 @@ class Export
                             if ($stripTags === true) {
                                 $value = strip_tags($value);
                             }
-                            $value = html_entity_decode($value, ENT_QUOTES | ENT_HTML5, 'UTF-8');
-                            $item->put($column->title, $this->neutralizeFormula($value));
+                            $item->put($column->title, $this->asText(html_entity_decode($value, ENT_QUOTES | ENT_HTML5, 'UTF-8')));
                         }
                     }
 
@@ -96,23 +95,10 @@ class Export
         ];
     }
 
-    /**
-     * Prefix a value that a spreadsheet would read as a formula with a single quote,
-     * so an exported cell starting with = + - @ is shown as text.
-     */
-    private function neutralizeFormula(mixed $value): mixed
+    private function asText(string $value): string
     {
-        if (! is_string($value)) {
-            return $value;
-        }
+        $isNumber = preg_match('/^\s*[+-]?[\d.,]+\s*%?\s*$/D', $value) === 1;
 
-        $probe = ltrim($value, ' 	
-');
-
-        if ($probe !== '' && in_array($probe[0], ['=', '+', '-', '@'], true)) {
-            return "'".$value;
-        }
-
-        return $value;
+        return ! $isNumber && preg_match('/^\s*[=+\-@]/', $value) === 1 ? "'".$value : $value;
     }
 }

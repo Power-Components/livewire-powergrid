@@ -24,7 +24,7 @@
                 >
                     <button
                         data-cy="enabled-filters-clear-{{ $filter['field'] }}"
-                        wire:click.prevent="clearFilter('{{ $filter['field'] }}')"
+                        wire:click.prevent="clearFilter(@js($filter['field']))"
                         class="cursor-pointer badge badge-primary badge-sm"
                     >
                         {{ $filter['label'] }}
