@@ -2,6 +2,7 @@
 
 namespace PowerComponents\LivewirePowerGrid;
 
+use Composer\InstalledVersions;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Relations\MorphToMany;
 use Illuminate\Database\Eloquent\{Builder as EloquentBuilder, Model};
@@ -9,10 +10,12 @@ use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Pagination\Paginator;
 use Illuminate\Support\{Collection as BaseCollection, Facades\DB, Str, Stringable};
 use Laravel\Scout\Builder as ScoutBuilder;
+use Laravel\Scout\Engines\{MeilisearchEngine, TypesenseEngine};
 use PowerComponents\LivewirePowerGrid\Components\Actions\ActionsController;
 use PowerComponents\LivewirePowerGrid\Components\Rules\{RulesController};
 use PowerComponents\LivewirePowerGrid\DataSource\{Builder, Collection};
 use PowerComponents\LivewirePowerGrid\DataSource\{Support\Sql};
+use ReflectionClass;
 use Throwable;
 
 class ProcessDataSource
@@ -64,16 +67,25 @@ class ProcessDataSource
                 ->prepend($this->component->search . ','))
             ->toString();
 
-        collect($this->component->filters)->each(fn (array $filters) => collect($filters)
-            ->each(fn (string $value, string $field) => $datasource
-                ->where($field, $value)));
+        // Only fields with a declared filter are applied.
+        $declared = collect($this->component->filters())->map(fn ($filter) => data_get($filter, 'field'))
+            // Scout 10 keeps one condition per field.
+            ->diff(array_keys($datasource->wheres))
+            ->all();
 
-        if ($this->component->multiSort) {
-            foreach ($this->component->sortArray as $sortField => $direction) {
-                $datasource->orderBy($sortField, $direction);
+        collect($this->component->filters)->each(fn (array $filters) => collect($filters)
+            ->filter(fn (mixed $value, string $field) => in_array($field, $declared, true))
+            ->each(fn (string $value, string $field) => $datasource
+                ->where($field, $this->quoteForScout($datasource, $value))));
+
+        $sorting = $this->component->multiSort
+            ? $this->component->sortArray
+            : [$this->component->sortField => $this->component->sortDirection];
+
+        foreach ($sorting as $sortField => $direction) {
+            if ($this->isDeclaredSort($sortField)) {
+                $datasource->orderBy($sortField, Sql::sanitizeSortDirection($direction));
             }
-        } else {
-            $datasource->orderBy($this->component->sortField, $this->component->sortDirection);
         }
 
         $results = self::applyPerPage($datasource);
@@ -85,6 +97,40 @@ class ProcessDataSource
         return $results->setCollection( // @phpstan-ignore-line
             $this->transform($results->getCollection(), $this->component) // @phpstan-ignore-line
         );
+    }
+
+    /** A field of a column, or a default order of the component. */
+    private function isDeclaredSort(string $sortField): bool
+    {
+        $defaults = (new ReflectionClass($this->component))->getDefaultProperties();
+
+        return $sortField === $defaults['sortField']
+            || array_key_exists($sortField, (array) $defaults['sortArray'])
+            || collect($this->component->columns())->contains(
+                fn ($column) => in_array($sortField, [data_get($column, 'field'), data_get($column, 'dataField')], true)
+            );
+    }
+
+    /** The value as the filter syntax of the engine expects it. */
+    private function quoteForScout(ScoutBuilder $datasource, string $value): string
+    {
+        /** @phpstan-ignore-next-line */
+        $engine = $datasource->model->searchableUsing();
+
+        if ($engine instanceof TypesenseEngine && !preg_match('/^[\w.\-]+$/D', $value)) {
+            return '`' . str_replace('`', '', $value) . '`';
+        }
+
+        if ($engine instanceof MeilisearchEngine) {
+            $version = (string) InstalledVersions::getVersion('laravel/scout');
+
+            $isQuotedByScout = version_compare($version, '11.8', '>=')
+                || (version_compare($version, '10.23.1', '>=') && version_compare($version, '11', '<'));
+
+            return $isQuotedByScout ? $value : addcslashes($value, '"\\');
+        }
+
+        return $value;
     }
 
     public function prepareDataSource(): EloquentBuilder|BaseCollection|Collection|QueryBuilder|MorphToMany|ScoutBuilder|null
@@ -187,6 +233,7 @@ class ProcessDataSource
     {
         foreach ($this->component->sortArray as $sortField => $direction) {
             $sortField = $this->makeSortField($sortField);
+            $direction = Sql::sanitizeSortDirection($direction);
 
             if ($this->component->withSortStringNumber) {
                 $results = $this->applyWithSortStringNumber($results, $sortField, $direction);
@@ -205,7 +252,7 @@ class ProcessDataSource
         /** @phpstan-ignore-next-line */
         $results = $this->applyWithSortStringNumber($results, $sortField);
 
-        return $results->orderBy($sortField, $this->component->sortDirection);
+        return $results->orderBy($sortField, Sql::sanitizeSortDirection($this->component->sortDirection));
     }
 
     private function setTotalCount(EloquentBuilder|MorphToMany|QueryBuilder|LengthAwarePaginator|Paginator $results): void
@@ -243,6 +290,8 @@ class ProcessDataSource
         if ($multiSortDirection) {
             $direction = $multiSortDirection;
         }
+
+        $direction = Sql::sanitizeSortDirection($direction);
 
         $sortFieldType = Sql::getSortFieldType($sortField);
 

@@ -4,6 +4,7 @@ namespace PowerComponents\LivewirePowerGrid\Concerns;
 
 use Exception;
 use Illuminate\Support\Facades\{Cache, Cookie, Session};
+use PowerComponents\LivewirePowerGrid\DataSource\Support\Sql;
 use PowerComponents\LivewirePowerGrid\PowerGridComponent;
 
 /** @codeCoverageIgnore */
@@ -98,7 +99,7 @@ trait Persist
 
         if (in_array('sorting', $this->persist) && array_key_exists('sortField', $state)) {
             $this->sortField     = $state['sortField'];
-            $this->sortDirection = $state['sortDirection'];
+            $this->sortDirection = Sql::sanitizeSortDirection($state['sortDirection'] ?? null);
             $this->sortArray     = $state['sortArray'];
             $this->multiSort     = $state['multiSort'];
         }
@@ -125,10 +126,13 @@ trait Persist
 
     private function getPersistKeyName(): string
     {
-        if (!empty($this->persistPrefix)) {
-            return 'pg:' . $this->persistPrefix . '-' . $this->tableName;
-        }
+        $key = !empty($this->persistPrefix)
+            ? 'pg:' . $this->persistPrefix . '-' . $this->tableName
+            : 'pg:' . $this->tableName;
 
-        return 'pg:' . $this->tableName;
+        $userId = $this->getPersistDriverConfig() === 'cache' ? auth()->id() : null;
+
+        // Cookies and session belong to one browser. The cache store is the same for every user.
+        return is_null($userId) ? $key : $key . '-' . $userId;
     }
 }

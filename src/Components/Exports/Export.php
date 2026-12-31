@@ -22,7 +22,7 @@ class Export
 
     public function fileName(string $name): Export
     {
-        $this->fileName = $name;
+        $this->fileName = basename(str_replace('\\', '/', $name));
 
         return $this;
     }
@@ -72,7 +72,7 @@ class Export
                     /** @var array $row */
                     foreach ($row as $key => $value) {
                         if ($key === $column->field) {
-                            $item->put($column->title, html_entity_decode($value, ENT_QUOTES | ENT_HTML5, 'UTF-8'));
+                            $item->put($column->title, $this->asText(html_entity_decode($value, ENT_QUOTES | ENT_HTML5, 'UTF-8')));
                         }
                     }
 
@@ -89,5 +89,12 @@ class Export
             'headers' => $header->toArray(),
             'rows'    => $data->toArray(),
         ];
+    }
+
+    private function asText(string $value): string
+    {
+        $isPlain = preg_match('/^\s*(-|[+-]?[\d.,]+\s*%?)\s*$/D', $value) === 1;
+
+        return !$isPlain && preg_match('/^\s*[=+\-@]/', $value) === 1 ? "'" . $value : $value;
     }
 }

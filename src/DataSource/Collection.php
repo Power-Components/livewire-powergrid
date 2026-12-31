@@ -96,6 +96,10 @@ class Collection
 
         foreach ($this->powerGridComponent->filters as $filterType => $column) {
             foreach ($column as $field => $value) {
+                if (!$this->isDeclaredFilter($filters, $field)) {
+                    continue;
+                }
+
                 $filter = collect($filters)
                     ->filter(fn ($filter) => data_get($filter, 'column') === $field)
                     ->first();

@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\{Collection, Str};
 use PowerComponents\LivewirePowerGrid\Components\Exports\Export;
 use PowerComponents\LivewirePowerGrid\DataSource\Builder;
+use PowerComponents\LivewirePowerGrid\DataSource\Support\Sql;
 use PowerComponents\LivewirePowerGrid\Jobs\ExportJob;
 use PowerComponents\LivewirePowerGrid\{Exportable, ProcessDataSource};
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
@@ -67,7 +68,14 @@ trait WithExport
 
     public function downloadExport(string $file): BinaryFileResponse
     {
-        return response()->download(storage_path($file));
+        abort_unless(basename($file) === $file && in_array($file, $this->exportedFiles, true), 403);
+
+        $path    = realpath(storage_path($file));
+        $storage = realpath(storage_path());
+
+        abort_if($path === false || $storage === false || !str_starts_with($path, $storage . DIRECTORY_SEPARATOR), 403);
+
+        return response()->download($path);
     }
 
     /**
@@ -109,7 +117,7 @@ trait WithExport
         $limit               = $perPage;
 
         for ($i = 1; $i < ($countQueue + 1); $i++) {
-            $fileName = 'powergrid-' . Str::kebab(strval(data_get($this->setUp, 'exportable.fileName'))) .
+            $fileName = 'powergrid-' . Str::kebab(basename(str_replace('\\', '/', strval(data_get($this->setUp, 'exportable.fileName'))))) .
                 '-' . round(($offset + 1), 2) .
                 '-' . round($limit, 2) .
                 '-' . $this->getId() .
@@ -192,7 +200,7 @@ trait WithExport
             ->when($inClause, function ($query, $inClause) use ($processDataSource) {
                 return $query->whereIn($processDataSource->component->primaryKey, $inClause);
             })
-            ->orderBy($sortField, $processDataSource->component->sortDirection)
+            ->orderBy($sortField, Sql::sanitizeSortDirection($processDataSource->component->sortDirection))
             ->get();
 
         return $processDataSource->transform($results, $processDataSource->component);

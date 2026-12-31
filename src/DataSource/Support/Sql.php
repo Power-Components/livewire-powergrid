@@ -103,6 +103,16 @@ class Sql
     }
 
     /**
+     * Keep only the sort directions that SQL knows. Defaults to "asc".
+     */
+    public static function sanitizeSortDirection(mixed $direction): string
+    {
+        $direction = is_string($direction) ? strtolower(trim($direction)) : '';
+
+        return in_array($direction, ['asc', 'desc'], true) ? $direction : 'asc';
+    }
+
+    /**
      * @param string|null $sortFieldType
      * @return bool
      */
@@ -122,11 +132,12 @@ class Sql
      */
     public static function getSortFieldType(string $sortField): ?string
     {
-        $data = explode('.', $sortField);
-
-        if (!isset($data[1])) {
+        // Only "table.column".
+        if (preg_match('/^[\w$]+\.[\w$]+$/uD', $sortField) !== 1) {
             return null;
         }
+
+        $data = explode('.', $sortField);
 
         $tableName = $data[0];
         $column    = $data[1];
