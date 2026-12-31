@@ -10,6 +10,8 @@ use Illuminate\Support\ServiceProvider;
 use Laravel\Scout\Builder;
 use Laravel\Scout\Contracts\PaginatesEloquentModels;
 use Livewire\Features\SupportLegacyModels\{EloquentCollectionSynth, EloquentModelSynth};
+use Livewire\Exceptions\MethodNotFoundException;
+use Livewire\Features\SupportLockedProperties\CannotUpdateLockedPropertyException;
 use Livewire\Livewire;
 use PowerComponents\LivewirePowerGrid\Commands\CheckDependenciesCommand;
 use PowerComponents\LivewirePowerGrid\Commands\{CreateCommand, PublishCommand, UpdateCommand};
@@ -18,12 +20,34 @@ use PowerComponents\LivewirePowerGrid\Components\Filters\FilterManager;
 use PowerComponents\LivewirePowerGrid\Components\Rules\RuleManager;
 use PowerComponents\LivewirePowerGrid\Support\PowerGridTableCache;
 use PowerComponents\LivewirePowerGrid\Themes\ThemeManager;
-use PowerComponents\LivewirePowerGrid\{Livewire\LazyChild, Livewire\PerformanceCard, PowerGridManager};
+use PowerComponents\LivewirePowerGrid\Traits\WithExport;
+use PowerComponents\LivewirePowerGrid\{Livewire\LazyChild, Livewire\PerformanceCard, PowerGridComponent, PowerGridManager};
 
 /** @codeCoverageIgnore */
 class PowerGridServiceProvider extends ServiceProvider
 {
     private string $packageName = 'livewire-powergrid';
+
+    /** Methods that configure the grid on the server. */
+    private const SERVER_ONLY_METHODS = [
+        'datasource', 'columns', 'addColumns', 'setUp', 'header', 'filters', 'fields', 'template',
+        'actions', 'actionRules', 'actionsFromView', 'relationSearch', 'searchMorphs', 'summarizeFormat',
+        'noDataLabel', 'processNoDataLabel', 'listColumnForQueryString', 'getPublicPropertiesDefinedInComponent',
+        'fillData', 'prepareToExport', 'runOnQueue', 'getExportBatchProperty',
+        'applySorting', 'applySortingArray', 'applySoftDeletes',
+        'onUpdatedEditable', 'onUpdatedToggleable', 'afterToggleDetail',
+        'afterChangedBooleanFilter', 'afterChangedInputTextFilter', 'afterChangedMultiSelectFilter',
+        'afterChangedNumberEndFilter', 'afterChangedNumberStartFilter', 'afterChangedSelectFilter',
+        'persist', 'showCheckBox', 'showRadioButton',
+    ];
+
+    /** Properties of the grid that the browser changes. The others are set on the server. */
+    private const BROWSER_PROPERTIES = [
+        'checkboxAll', 'checkboxValues', 'filters', 'multiSort', 'paginators', 'search', 'selectedRow',
+        'showFilters', 'sortArray', 'sortDirection', 'sortField',
+    ];
+
+    private const BROWSER_SET_UP = '/^setUp\.(footer\.(perPage|recordCount)|header\.showMessageSoftDeletes|detail\.state(\..+)?)$/D';
 
     public function boot(): void
     {
@@ -40,6 +64,48 @@ class PowerGridServiceProvider extends ServiceProvider
 
         Livewire::propertySynthesizer(EloquentModelSynth::class);
         Livewire::propertySynthesizer(EloquentCollectionSynth::class);
+
+        \Livewire\on('call', function (mixed $component, string $method) {
+            if (self::isGrid($component) && in_array($method, self::SERVER_ONLY_METHODS, true)) {
+                throw new MethodNotFoundException($method);
+            }
+        });
+
+        \Livewire\on('update', function (mixed $component, string $path) {
+            if (is_object($component) && self::isGrid($component) && !self::browserMayUpdate($component, $path)) {
+                throw new CannotUpdateLockedPropertyException($path);
+            }
+        });
+    }
+
+    private static function isGrid(mixed $component): bool
+    {
+        return $component instanceof PowerGridComponent || $component instanceof LazyChild;
+    }
+
+    /** Properties that the application adds to its component follow the rules of Livewire. */
+    private static function browserMayUpdate(object $component, string $path): bool
+    {
+        $property = explode('.', $path)[0];
+
+        if ($property === 'setUp') {
+            return preg_match(self::BROWSER_SET_UP, $path) === 1;
+        }
+
+        if ($component instanceof LazyChild) {
+            return false;
+        }
+
+        if ($property === 'softDeletes') {
+            return (bool) data_get($component, 'setUp.header.softDeletes');
+        }
+
+        if (in_array($property, self::BROWSER_PROPERTIES, true)) {
+            return true;
+        }
+
+        return !property_exists(PowerGridComponent::class, $property)
+            && !(property_exists(WithExport::class, $property) && in_array(WithExport::class, class_uses_recursive($component), true));
     }
 
     public function register(): void

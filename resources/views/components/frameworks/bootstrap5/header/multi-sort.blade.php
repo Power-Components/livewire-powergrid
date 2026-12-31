@@ -11,7 +11,7 @@
                 @endphp
                 <div
                     wire:key="{{ $tableName }}-multi-sort-{{ $field }}"
-                    wire:click.prevent="sortBy('{{ $field }}')"
+                    wire:click.prevent="sortBy(@js($field))"
                     title="{{ __(':label :sort', ['label' => $label, 'sort' => $sort]) }}"
                     style="cursor: pointer; padding-right: 4px"
                 >

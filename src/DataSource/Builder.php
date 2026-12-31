@@ -96,6 +96,10 @@ class Builder
             }
 
             foreach ($newColumns as $field => $value) {
+                if (!$this->isDeclaredFilter($filters, $field)) {
+                    continue;
+                }
+
                 $this->query->where(function ($query) use ($filterType, $field, $value, $filters) {
                     $filter = function ($query, $filters, $filterType, $field, $value) {
                         $filter = $filters->filter(function ($filter) use ($field) {
@@ -180,25 +184,22 @@ class Builder
                         });
                     });
 
+                if (count($this->powerGridComponent->relationSearch) && $query instanceof EloquentBuilder) {
+                    $this->filterRelation($query, $search);
+                }
+
                 return $query;
             });
-
-            if (count($this->powerGridComponent->relationSearch) && $this->query instanceof EloquentBuilder) {
-                $this->filterRelation($search);
-            }
         }
 
         return $this;
     }
 
-    private function filterRelation(string $search): void
+    private function filterRelation(EloquentBuilder $query, string $search): void
     {
-        /** @var EloquentBuilder $query */
-        $query = $this->query;
-
         foreach ($this->powerGridComponent->relationSearch as $table => $columns) {
             if (is_array($columns)) {
-                $this->filterNestedRelation($table, $columns, $search);
+                $this->filterNestedRelation($query, $table, $columns, $search);
 
                 continue;
             }
@@ -211,15 +212,10 @@ class Builder
                 );
             });
         }
-
-        $this->query = $query;
     }
 
-    private function filterNestedRelation(string $table, array $columns, string $search): void
+    private function filterNestedRelation(EloquentBuilder $query, string $table, array $columns, string $search): void
     {
-        /** @var EloquentBuilder $query */
-        $query = $this->query;
-
         foreach ($columns as $nestedTable => $nestedColumns) {
             if (is_array($nestedColumns)) {
                 try {
@@ -260,8 +256,6 @@ class Builder
                 );
             });
         }
-
-        $this->query = $query;
     }
 
     private function isSearchableColumn(Column|\stdClass|array $column): bool

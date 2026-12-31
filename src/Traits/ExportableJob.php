@@ -5,6 +5,7 @@ namespace PowerComponents\LivewirePowerGrid\Traits;
 use Illuminate\Database\Eloquent as Eloquent;
 use Illuminate\Support\{Collection, Str, Stringable};
 use PowerComponents\LivewirePowerGrid\DataSource\Builder;
+use PowerComponents\LivewirePowerGrid\DataSource\Support\Sql;
 use PowerComponents\LivewirePowerGrid\{PowerGridComponent, ProcessDataSource};
 
 /** @codeCoverageIgnore */
@@ -55,7 +56,7 @@ trait ExportableJob
             ->when($inClause, function ($query, $inClause) use ($processDataSource) {
                 return $query->whereIn($processDataSource->component->primaryKey, $inClause);
             })
-            ->orderBy($sortField, $processDataSource->component->sortDirection)
+            ->orderBy($sortField, Sql::sanitizeSortDirection($processDataSource->component->sortDirection))
             ->get();
 
         return $processDataSource->transform($results, $this->componentTable);
